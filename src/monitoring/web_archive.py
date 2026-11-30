@@ -72,7 +72,7 @@ def publish_seed(folder,key,api=None):
     return dict(tag=tag,bytes=sum((output/n).stat().st_size for n in names),files=len(names))
 
 
-def restore_seed(root,key,tag,api=None):
+def restore_seed(root,key,tag,api=None,*,_accept_base=True):
     if not re.fullmatch(r'monitor-web-seed-[a-z0-9-]{10,80}',tag):raise ValueError('WEB_SEED_TAG')
     api=api or PublicReleases(REPOSITORY);base=repository_path(REPOSITORY)
     release=api.request('GET',base+'/releases/tags/'+tag);assets={a['name']:a for a in release['assets']}
@@ -116,6 +116,16 @@ def restore_seed(root,key,tag,api=None):
             with p.open('rb') as src:
                 for block in iter(lambda:src.read(1024*1024),b''):h.update(block)
             if p.stat().st_size!=f['bytes'] or h.hexdigest()!=f['sha256']:raise ValueError('WEB_SEED_FILE_HASH')
+        # A small update may reuse an already verified historical release. The
+        # base reference is inside the authenticated archive, and nesting is forbidden.
+        base_tag = manifest.get('base_seed_tag')
+        if base_tag is not None:
+            if (not _accept_base or not isinstance(base_tag, str) or base_tag == tag or
+                    not re.fullmatch(r'monitor-web-seed-[0-9]{8}-[a-f0-9]{12}', base_tag)):
+                raise ValueError('WEB_SEED_BASE_INVALID')
+            print(json.dumps(dict(state='WEB_SEED_RESTORING_BASE')),flush=True)
+            restore_seed(root,key,base_tag,api=api,_accept_base=False)
+            print(json.dumps(dict(state='WEB_SEED_BASE_VERIFIED')),flush=True)
         # All names/hashes have passed before the first destination write.
         for f in sorted(manifest['files'],key=lambda x:x['path'].endswith('index.json')):
             target=(root/f['path']).resolve()
