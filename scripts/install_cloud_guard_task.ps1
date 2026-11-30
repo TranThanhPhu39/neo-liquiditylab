@@ -19,7 +19,7 @@ if (-not $VerifyOnly) {
     $logon = New-ScheduledTaskTrigger -AtLogOn -User $userId
     $principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 5)
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($weekly,$logon) -Principal $principal -Settings $settings -Description 'Independent Windows timer checks SSI/DNSE GitHub collectors every 5 minutes on weekdays, 08:15-15:35 Vietnam and at logon. Bounded retries, no duplicate active jobs, daily encrypted DNSE catalog refresh. Requires this PC on and user logged in; no stored task password or trading.' -Force | Out-Null
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($weekly,$logon) -Principal $principal -Settings $settings -Description 'Independent Windows timer checks the SSI GitHub collector every 5 minutes on weekdays from 08:15 and at logon. Bounded retries and no duplicate active jobs. Requires this PC on and user logged in.' -Force | Out-Null
 }
 $task = Get-ScheduledTask -TaskName $taskName
 $info = $task | Get-ScheduledTaskInfo

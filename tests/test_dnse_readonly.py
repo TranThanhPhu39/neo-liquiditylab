@@ -72,7 +72,7 @@ def test_dnse_quote_is_get_and_payload_remains_unverified_with_secrets_removed()
     result = client(opener).get('/price/FPT/quotes/latest', {'boardId': 'G1'})
     request, timeout = opener.calls[0]
     assert request.get_method() == 'GET' and timeout == 30
-    assert request.full_url == 'https://openapi.dnse.com.vn/price/FPT/quotes/latest?boardId=G1'
+    assert request.full_url == 'https://archive-fixture.invalid/price/FPT/quotes/latest?boardId=G1'
     assert result['units_verified'] is False
     assert result['payload']['bid'] == payload['bid']
     assert result['payload']['nested'] == [{'note': '[REDACTED] [REDACTED]'}]
@@ -198,43 +198,12 @@ def test_history_probe_follows_one_page_token_and_marks_incomplete_history(tmp_p
     assert 'fixture-page' not in json.dumps(report)
 
 
-def test_dnse_workflow_is_manual_readonly_and_has_no_market_data_upload():
+def test_retired_provider_never_opens_live_connection_or_schedules_collection(monkeypatch):
     from pathlib import Path
-    import yaml
-    path = Path(__file__).resolve().parents[1]/'.github/workflows/dnse-preflight.yml'
-    raw = path.read_text()
-    workflow = yaml.load(raw, Loader=yaml.BaseLoader)
-    assert set(workflow['on']) == {'workflow_dispatch'}
-    assert workflow['permissions'] == {'contents': 'read'}
-    assert 'secrets.DNSE_API_KEY' in raw and 'secrets.DNSE_API_SECRET' in raw
-    assert 'upload-artifact' not in raw and 'secrets.VNSTOCK_API_KEY' not in raw
 
-
-def test_dnse_secret_setup_requires_both_values_before_network(monkeypatch):
-    from scripts import github_setup
-    monkeypatch.setenv('DNSE_API_KEY', 'synthetic-dnse-key')
-    monkeypatch.delenv('DNSE_API_SECRET', raising=False)
-    monkeypatch.setattr(github_setup, 'GitHubAPI', lambda: pytest.fail('network must not start'))
-    with pytest.raises(RuntimeError, match='DNSE_CREDENTIALS_MISSING'):
-        github_setup.set_secrets(dnse_only=True)
-
-
-def test_dnse_secret_setup_encrypts_only_approved_pair(monkeypatch):
-    import base64
-    from nacl.public import PrivateKey, SealedBox
-    from scripts import github_setup
-    private = PrivateKey.generate()
-    captured = {}
-    monkeypatch.setenv('DNSE_API_KEY', 'synthetic-dnse-key')
-    monkeypatch.setenv('DNSE_API_SECRET', 'synthetic-dnse-secret')
-    monkeypatch.setattr(github_setup, 'protected_state_key', lambda: pytest.fail('do not change state key'))
-    class FixtureAPI:
-        def request(self, method, path, payload=None):
-            if method == 'GET':
-                return {'key': base64.b64encode(bytes(private.public_key)).decode(), 'key_id': 'fixture'}
-            captured[path.rsplit('/', 1)[1]] = SealedBox(private).decrypt(
-                base64.b64decode(payload['encrypted_value'])).decode()
-    monkeypatch.setattr(github_setup, 'GitHubAPI', FixtureAPI)
-    result = github_setup.set_secrets(dnse_only=True)
-    assert captured == {'DNSE_API_KEY': 'synthetic-dnse-key', 'DNSE_API_SECRET': 'synthetic-dnse-secret'}
-    assert result['values_logged'] is False and 'synthetic-dnse' not in json.dumps(result)
+    monkeypatch.setenv('DNSE_API_KEY', 'fixture-key')
+    monkeypatch.setenv('DNSE_API_SECRET', 'fixture-secret')
+    with pytest.raises(NotConfigured, match='HISTORICAL_SOURCE_RETIRED_USE_SSI'):
+        DNSEReadOnly()
+    workflows = Path(__file__).resolve().parents[1]/'.github/workflows'
+    assert not list(workflows.glob('dnse-*.yml'))

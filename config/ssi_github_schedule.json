@@ -10,7 +10,7 @@
     "morning": {"capture_from": "08:50", "coverage_from": "09:00", "close": "11:35"},
     "afternoon": {"capture_from": "12:45", "coverage_from": "13:00", "close": "15:10"}
   },
-  "excluded_dates": [],
+  "excluded_dates": ["2026-11-24"],
   "checkpoint_seconds": 900,
   "storage": "AES_GCM_ENCRYPTED_GITHUB_RELEASES",
   "live_web_hosting": false

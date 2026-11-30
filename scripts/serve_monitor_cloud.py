@@ -143,7 +143,7 @@ class CloudHandler(Handler):
                 entries=self.server.index() if ready else []
                 latest=max((e['day'] for e in entries),default=None)
                 current=[e for e in entries if e['day']==latest and not e.get('archived')]
-                return self.send_json(dict(hosted=True,collection_control='SSI_GITHUB_AND_WINDOWS_DNSE_DAILY',
+                return self.send_json(dict(hosted=True,collection_control='SSI_GITHUB_AND_WINDOWS_FALLBACK',
                     latest_history_day=latest,market_scope='ALL_CATALOG_SYMBOLS' if any(e.get('market_observation') for e in entries) else 'THREE_VERIFIED_SYMBOLS',
                     latest_catalog_symbols=len(current),latest_symbols_with_observations=sum(bool(e.get('observations')) for e in current),
                     recovery_state=r.state if r else 'NOT_CONFIGURED',seed_ready=r.seed_ready if r else bool(entries),

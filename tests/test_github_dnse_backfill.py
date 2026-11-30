@@ -237,20 +237,6 @@ def test_non_success_states_are_red(state):
     assert runner.exit_code(dict(state=state))==1
 
 
-def test_workflow_preserves_crons_and_always_reports_recovery():
-    import yaml
-    source=(Path(__file__).resolve().parents[1]/'.github/workflows/dnse-realtime.yml').read_text(encoding='utf-8')
-    workflow=yaml.load(source,Loader=yaml.BaseLoader)
-    assert workflow['on']['schedule']==[{'cron':'52 1 * * 1-5'},{'cron':'52 5 * * 1-5'}]
-    steps=workflow['jobs']['collector']['steps']
-    assert steps[-1]['if']=='always()' and 'realtime_window_missed' in steps[-1]['run']
-    # An explicitly invalid numeric zero must reach validation, not become a full-budget run.
-    collector=next(s for s in steps if s.get('name')=='Restore collect normalize audit and save encrypted checkpoints')
-    assert collector['env']['REST_MAX_REQUESTS']=='${{ inputs.rest_max_requests }}'
-    assert '${REST_MAX_REQUESTS:-6000}' in collector['run']
-    assert 'upload-artifact' not in source
-
-
 def test_exact_request_budget_completion_is_not_marked_partial(tmp_path,store):
     result=backfill.run_backfill(DAY,'morning',b'x'*32,root=tmp_path/'run',
                                 max_requests=3,client=Client(),store=store)

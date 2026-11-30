@@ -1,22 +1,21 @@
-"""Read-only DNSE quotes, market trades and equity reference; no account/order routes."""
+"""Offline protocol fixtures for historical archive validation."""
 import base64
 from datetime import datetime,timezone
 import hashlib
 import hmac
 import json
-import os
 import re
 import socket
 import ssl
 import time
 from urllib.error import HTTPError,URLError
 from urllib.parse import quote,urlencode
-from urllib.request import Request,build_opener,HTTPSHandler,HTTPRedirectHandler
+from urllib.request import Request,HTTPRedirectHandler
 from uuid import uuid4
 
 from src.data_providers.base import NotConfigured,ProviderError
 
-BASE_URL="https://openapi.dnse.com.vn"
+BASE_URL="https://archive-fixture.invalid"
 API_VERSION="2026-07-23"
 
 
@@ -74,20 +73,10 @@ def redact_payload(value,credentials):
 
 class DNSEReadOnly:
     def __init__(self,api_key=None,api_secret=None,*,opener=None,min_interval=2):
-        self._key=api_key or os.getenv("DNSE_API_KEY")
-        self._secret=api_secret or os.getenv("DNSE_API_SECRET")
-        if not self._key or not self._secret:
-            raise NotConfigured("Cần lưu DNSE_API_KEY và DNSE_API_SECRET cục bộ; không gửi vào chat")
-        if opener is None:
-            if os.name=="nt":
-                try:
-                    import truststore
-                    context=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-                except ImportError:
-                    context=ssl.create_default_context()
-            else:
-                context=ssl.create_default_context()
-            opener=build_opener(HTTPSHandler(context=context),NoRedirect())
+        if opener is None or not api_key or not api_secret:
+            raise NotConfigured("HISTORICAL_SOURCE_RETIRED_USE_SSI")
+        self._key=api_key
+        self._secret=api_secret
         self._opener=opener
         self._last=None
         # Quotes: documented 10,000/hour. 0.5s permits at most 7,200/hour.

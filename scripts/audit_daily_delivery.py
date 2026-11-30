@@ -306,6 +306,13 @@ def audit(day, *, root=ROOT, api=None, request=None, restore=None, wait_seconds=
     if date.fromisoformat(day).isoformat() != day:
         raise ValueError('YYYY_MM_DD_REQUIRED')
     root=Path(root).resolve()
+    schedule=policy(root)
+    if day in schedule.get('excluded_dates', []):
+        result = dict(date=day, checked_at_utc=datetime.now(timezone.utc).isoformat(), state='NON_TRADING_DATE',
+                      dnse=dict(collection=dict(state='NON_TRADING_DATE')), ssi={
+                          session:dict(state='NON_TRADING_DATE') for session in ('morning','afternoon')})
+        write_json(root/'report/automation/daily-delivery'/f'{day}.json', result)
+        return result
     if request is None:
         from scripts.verify_monitor_hosted import request
     if api is None:
@@ -318,7 +325,6 @@ def audit(day, *, root=ROOT, api=None, request=None, restore=None, wait_seconds=
             from scripts.restore_ssi_checkpoint import recovery_key
             from scripts.ssi_checkpoint import SSICheckpoints
             return SSICheckpoints(REPOSITORY,recovery_key(root),api=api).restore(tag,max_bytes=64*1024*1024)
-    schedule=policy(root)
     with exclusive_job(root/'data/control/daily-delivery-audit.lock'):
         hosting = wait_for_host(request,wait_seconds)
         web_runs = stage(lambda: request('/api/live/runs'))

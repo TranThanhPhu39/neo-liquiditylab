@@ -23,6 +23,21 @@ def compact(root):
     return source,folder
 
 
+def test_relocated_archive_keeps_existing_catalog_and_provider(tmp_path):
+    source, _ = compact(tmp_path)
+    store = DNSEHistory(source)
+    before = store.catalog('2026-11-11')
+    index_path = tmp_path/'data/compact/catalog.json'
+    before_index = index_path.read_bytes()
+    owner = tmp_path/'data/compact'
+    (owner/'dnse').rename(owner/'ssi')
+    (owner/'dnse').mkdir()
+    reopened = DNSEHistory(source)
+    assert reopened.catalog('2026-11-11') == before
+    assert 'ssi' in reopened.folder('2026-11-11').parts
+    assert index_path.read_bytes() == before_index
+
+
 def test_history_queries_keep_ties_cutoffs_zero_null_and_lineage_without_sqlite(tmp_path):
     source,_=compact(tmp_path)
     expected=DNSEHistory(source,prefer_parquet=False)

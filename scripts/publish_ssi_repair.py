@@ -39,7 +39,7 @@ FILES=['src/data_providers/ssi_stream.py','tests/test_ssi_session.py','src/data_
        'scripts/normalize_dnse_history.py','scripts/audit_dnse_normalized.py','tests/test_dnse_normalization.py',
        'scripts/github_api.py','scripts/scheduled_cloud_guard.py','scripts/install_cloud_guard_task.py',
        'scripts/install_cloud_guard_task.ps1','scripts/install_dnse_day_task.py','scripts/install_dnse_day_task.ps1',
-       '.github/workflows/dnse-realtime.yml','tests/test_scheduled_cloud_guard.py','docs/independent_collection_schedule.md',
+       'tests/test_scheduled_cloud_guard.py','docs/independent_collection_schedule.md',
        'web/monitor/live.js','tests/test_public_monitor.py','scripts/check_monitor_cloud.py',
        '.github/workflows/monitor-web-checks.yml','web/monitor/capture-model.js','web/monitor/live-model.js',
        'tests/js/capture-model.test.cjs','docs/unified_dashboard.md','scripts/verify_unified_monitor_browser.py',

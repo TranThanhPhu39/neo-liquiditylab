@@ -164,18 +164,6 @@ def test_session_windows_skip_early_late_and_weekends():
     assert not session_plan(datetime(2026,11,7,9,0,tzinfo=LOCAL_TZ),'morning')['ready']
 
 
-def test_realtime_workflow_is_gated_and_never_uploads_clear_data():
-    import yaml
-    path = Path(__file__).resolve().parents[1]/'.github/workflows/dnse-realtime.yml'
-    text = path.read_text(encoding='utf-8-sig')
-    workflow = yaml.load(text, Loader=yaml.BaseLoader)
-    assert set(workflow['on']) == {'schedule','workflow_dispatch'}
-    assert 'DNSE_REALTIME_ENABLED' in workflow['jobs']['collector']['if']
-    assert 'DNSE_REALTIME_STORAGE_APPROVED' in workflow['jobs']['collector']['if']
-    assert workflow['concurrency']['cancel-in-progress'] == 'false'
-    assert 'upload-artifact' not in text and 'LIQUIDITYLAB_STATE_KEY' in text
-
-
 def test_transient_disconnect_resubscribes_and_retains_gap_and_receipts(tmp_path):
     sockets=[]
     def connector(*args, **kwargs):

@@ -13,7 +13,7 @@ import uuid
 
 from src.data_providers.dnse_readonly import redact_payload
 
-URL = 'wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json'
+URL = 'wss://archive-fixture.invalid/stream'
 CHANNEL = 'top_price.G1.json'
 MAX_FRAMES = 1000
 MAX_BYTES = 8 * 1024 * 1024
@@ -116,8 +116,7 @@ def summarize(observations, symbols):
 
 
 def default_connector(*args, **kwargs):
-    from websockets.asyncio.client import connect
-    return connect(*args, **kwargs)
+    raise ProbeError('HISTORICAL_SOURCE_RETIRED_USE_SSI')
 
 
 async def run_probe(key, secret, symbols=('ACB', 'PVS', 'MSR'), seconds=60, *, connector=None):

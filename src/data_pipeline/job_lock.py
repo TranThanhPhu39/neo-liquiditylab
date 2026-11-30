@@ -5,6 +5,20 @@ from pathlib import Path
 
 
 @contextmanager
+def keep_awake():
+    """Keep the Windows collector awake while it is recording."""
+    previous = None
+    if os.name == 'nt':
+        import ctypes
+        previous = ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
+    try:
+        yield
+    finally:
+        if previous:
+            ctypes.windll.kernel32.SetThreadExecutionState(previous)
+
+
+@contextmanager
 def exclusive_job(path):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('a+b') as stream:

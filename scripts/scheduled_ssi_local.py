@@ -10,10 +10,9 @@ from types import SimpleNamespace
 from config.settings import ROOT
 from scripts.github_ssi_realtime import LOCAL, REPOSITORY, policy, plan, outcome
 from scripts.check_ssi_start import check
-from scripts.collect_dnse_history import keep_awake
 from scripts.scheduled_cloud_guard import error_code
 from scripts.scheduled_collection import write_json
-from src.data_pipeline.job_lock import exclusive_job
+from src.data_pipeline.job_lock import exclusive_job, keep_awake
 from src.monitoring.ssi_live import SSILive
 
 

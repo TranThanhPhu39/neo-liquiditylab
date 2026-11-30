@@ -1,5 +1,7 @@
 # NEO LiquidityLab
 
+**Nguồn vận hành từ 30/11/2026.** SSI FastConnect thu dữ liệu mới. Lịch Windows dự phòng riêng cho phiên sáng kiểm tra mỗi 2 phút từ 08:52 và phiên chiều mỗi 5 phút từ 12:47, giờ Việt Nam. Ngày 24/11/2026 là ngày nghỉ giao dịch được loại khỏi lịch. Kho DNSE đã lưu vẫn giữ tên nhà cung cấp trong metadata và được đọc dưới các thư mục lưu trữ mới. Các hướng dẫn gọi DNSE và bật lịch DNSE bên dưới mô tả giai đoạn trước khi chuyển nguồn.
+
 **Nghiệm thu dữ liệu theo ngày.** Lịch Windows sau phiên ghi kết quả tại `report/automation/daily-delivery/<ngày>.json`. Báo cáo đối chiếu dữ liệu gốc, Parquet, checkpoint và dữ liệu thực sự đọc được trên dashboard. Trạng thái chuyển dữ liệu và độ đầy đủ của phiên được ghi riêng. Để kiểm tra lại một ngày, chạy `.\.venv\Scripts\python.exe -m scripts.audit_daily_delivery --date 2026-11-25`. [Cách đọc báo cáo](docs/independent_collection_schedule.md#nghiệm-thu-dữ-liệu-theo-ngày).
 
 **Khởi động SSI và theo dõi gap — 25/11/2026:** cron chuẩn bị runner lúc 08:17/12:12; Windows guard dự phòng chạy từ 08:15, mỗi 5 phút. Giờ bắt đầu thu giữ 08:50/12:45. Guard phân biệt xếp hàng với kết nối thật, xử lý run chưa chạy của phiên cũ, giới hạn thử lại và giữ ngày dự kiến của dispatch. Worker có heartbeat, first connection và thống kê gap theo nguyên nhân/thời lượng; gap làm mới token vẫn mang nhãn partial. Windows cần máy bật, có mạng và đăng nhập; chưa bảo đảm cron cloud đúng giờ khi máy tắt. Xem [lịch dự phòng và cách nghiệm thu](docs/independent_collection_schedule.md).

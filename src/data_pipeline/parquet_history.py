@@ -9,11 +9,31 @@ import sqlite3
 import zlib
 
 
+ARCHIVE_LOCATIONS = {
+    ('data', 'history', 'dnse'): ('data', 'history', 'ssi'),
+    ('data', 'history', 'dnse-trades'): ('data', 'history', 'ssi-trades'),
+    ('data', 'compact', 'dnse'): ('data', 'compact', 'ssi'),
+    ('data', 'compact', 'dnse-trades'): ('data', 'compact', 'ssi-trades'),
+    ('data', 'processed', 'dnse'): ('data', 'processed', 'ssi'),
+    ('data', 'processed', 'dnse_ws'): ('data', 'processed', 'ssi_ws'),
+    ('data', 'realtime', 'dnse'): ('data', 'realtime', 'ssi', 'legacy-market'),
+}
+
+
 def confined(root, relative):
     root = Path(root).resolve()
+    relative = Path(relative)
     path = (root / relative).resolve()
-    if not path.is_relative_to(root) or Path(relative).is_absolute():
+    if not path.is_relative_to(root) or relative.is_absolute():
         raise ValueError('COMPACT_UNSAFE_PATH')
+    original = relative.parts[:3]
+    relocated = ARCHIVE_LOCATIONS.get(original)
+    if relocated and not path.exists():
+        candidate = root.joinpath(*relocated, *relative.parts[3:]).resolve()
+        if not candidate.is_relative_to(root):
+            raise ValueError('COMPACT_UNSAFE_PATH')
+        if candidate.exists():
+            return candidate
     return path
 
 

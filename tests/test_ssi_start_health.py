@@ -120,8 +120,7 @@ def test_queued_dispatch_reports_attention_when_start_is_not_verified_after_open
     (tmp_path/'config/ssi_github_schedule.json').write_bytes((root/'config/ssi_github_schedule.json').read_bytes())
     api=API([queued(created_at='2026-11-26T08:59:00+07:00')])
     probe=lambda *a,**kw:dict(state='WORKER_START_NOT_VERIFIED',deadline_passed=True,worker_start_verified=False)
-    result=cloud.run(tmp_path,clock('2026-11-26T09:05:00+07:00'),api,
-                     refresh=lambda *a:dict(state='CATALOG_PREPARED_AND_ENCRYPTED'),start_check=probe)
+    result=cloud.run(tmp_path,clock('2026-11-26T09:05:00+07:00'),api,start_check=probe)
     assert result['state']=='ATTENTION_REQUIRED_MISSED_OR_UNVERIFIED_SSI_START'
     assert result['providers']['ssi']['queue_only']
 

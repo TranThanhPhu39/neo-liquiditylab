@@ -8,7 +8,7 @@ import time
 
 from src.data_providers.dnse_readonly import network_error_code
 
-HOST="openapi.dnse.com.vn"
+HOST="archive-fixture.invalid"
 
 
 def diagnose():
