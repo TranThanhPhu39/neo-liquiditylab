@@ -19,12 +19,12 @@ jobs:
       - name: Run real encrypted history with a hard memory limit
         env:
           LIQUIDITYLAB_STATE_KEY: ${{ secrets.LIQUIDITYLAB_STATE_KEY }}
-          MONITOR_SEED_TAG: monitor-web-seed-20261123-2489ea9ba909
+          MONITOR_SEED_TAG: monitor-web-seed-20261130-f04f644d4adf-overlay
           SSI_RECOVERY_TAGS_JSON: '["ssi-ws-2026-11-25-afternoon-20261125080959556819-45554009561-1"]'
         run: |
           test -n "$LIQUIDITYLAB_STATE_KEY"
           docker run --detach --name monitor-memory --memory=512m --memory-swap=512m --cpus=1 --publish 127.0.0.1:10000:10000 --env LIQUIDITYLAB_STATE_KEY --env MONITOR_SEED_TAG --env SSI_RECOVERY_TAGS_JSON --env MONITOR_PUBLIC_ORIGIN=http://127.0.0.1:10000 --env MONITOR_PUBLIC_READ=true --env MONITOR_WEB_PASSWORD=fixture-web-password-32-characters --env MONITOR_INGEST_TOKEN=fixture-ingest-token-32-characters monitor-memory:check
-          python -m scripts.check_monitor_memory
+          python -m scripts.check_monitor_memory --day 2026-11-30 --repeats 1
           test "$(docker inspect --format '{{.State.OOMKilled}}' monitor-memory)" = false
           test "$(docker inspect --format '{{.RestartCount}}' monitor-memory)" = 0
           echo 'Peak container memory in bytes:'
