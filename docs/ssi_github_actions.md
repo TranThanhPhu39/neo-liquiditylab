@@ -15,11 +15,11 @@ Workflow `.github/workflows/ssi-schedule-guard.yml` kiểm tra thêm lúc 08:24,
 
 ## Thu cổ phiếu toàn thị trường
 
-Chế độ `collect` đọc danh mục SSI khi mở phiên, lấy `stockType=Stock` thuộc HOSE, HNX và UPCoM. Một kết nối đăng ký `quote` và `trade` theo ba sàn. Bộ thu lọc mã theo danh mục, giữ cặp giá và lượng gốc, thời gian nguồn và thời gian nhận. Kiểm tra tổng số mã trong danh mục cùng số mã thực có quote/trade theo từng sàn trong mục `market_capture` của Actions Summary.
+Chế độ `collect` đọc danh mục SSI khi mở phiên, lấy `stockType=Stock` thuộc HOSE, HNX và UPCoM. Một kết nối đăng ký `quote.<sàn>@*` và `trade.<sàn>@*` để SSI phát bản tin theo từng mã cổ phiếu. Bộ thu lọc mã theo danh mục, giữ cặp giá và lượng gốc, thời gian nguồn và thời gian nhận. Xem số mã trong danh mục và số mã thực có quote/trade theo từng sàn tại `market_capture` trong log mỗi phút và Actions Summary.
 
 Kho toàn thị trường gồm các đoạn Parquet được mã hóa riêng dưới tag `ssi-market-…`. Mỗi đoạn được kiểm tra sau khi tải xuống và giải mã. Các mã không có bản tin được thể hiện qua chênh lệch giữa số mã trong danh mục và số mã có quan sát. Dùng `python -m scripts.restore_ssi_checkpoint --tag <tag>` để khôi phục một đoạn vào `data/realtime/ssi-market`. Các bản phát lại public lấy từ luồng ACB/FPT/HPG. Dữ liệu toàn thị trường đang ở đơn vị nguồn SSI. Nhãn số mã có quan sát không chứng nhận mức phủ đầy đủ của phiên.
 
-Trong **Run workflow**, chọn `market-probe` để thử đọc danh mục và đăng ký topic. Chế độ này trả số yêu cầu đăng ký đã được SSI chấp nhận và số bản tin đếm được, không ghi bản thu hoặc tạo Release. Để nghiệm thu độ phủ, dùng số liệu một lượt `collect` chạy trong phiên giao dịch.
+Trong **Run workflow**, chọn `market-probe` để thử đọc danh mục và đăng ký topic. Chế độ này chỉ báo thành công khi nhận cả sổ lệnh và giao dịch khớp trên cả ba sàn. Kết quả có số yêu cầu đăng ký được chấp nhận, số bản tin và số mã có dữ liệu mỗi sàn. Phép thử chỉ đếm và chạy tốt nhất trong phiên liên tục. Để nghiệm thu độ phủ, dùng số liệu một lượt `collect` chạy trong phiên giao dịch.
 
 Hai biến `SSI_REALTIME_STORAGE_APPROVED=true` và `SSI_REALTIME_ENABLED=true` mới cho phép thu theo lịch. Khi đang kiểm tra, chỉ bật storage sau khi được chấp thuận, giữ enabled=false. Thử hai lượt `workflow_dispatch` mode `smoke` để kiểm chứng hai runner mới có quote/trade và checkpoint tải lại/giải mã được rồi mới bật enabled.
 

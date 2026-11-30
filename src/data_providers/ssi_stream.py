@@ -18,7 +18,8 @@ FIELDS={'quote':('s','t','bids','asks'), 'trade':('s','t','p','q','si','v'),
 def requests(symbols, *, market=False):
     if not symbols or len(set(symbols))!=len(symbols) or any(s not in SYMBOLS for s in symbols):
         raise ValueError('SSI_LIVE_INVALID_SYMBOLS')
-    topics = ([f'{kind}.{board}@tick' for board in ('hose','hnx','upcom') for kind in ('quote','trade')]
+    # The SSI SDK uses @* to expand each exchange to its constituent stocks.
+    topics = ([f'{kind}.{board}@*' for board in ('hose','hnx','upcom') for kind in ('quote','trade')]
               if market else [kind+'.'+symbol+'@tick' for symbol in symbols for kind in ('quote','trade')])
     topics.extend('market.'+symbol for symbol in symbols)
     return [dict(method='SUBSCRIBE',channel='DATA',topics=[topic]) for topic in topics]+[dict(method='SUBSCRIBE',channel='DATA',topics=['indexsummary.VNINDEX']),
@@ -125,7 +126,7 @@ def market_record(frame, symbols, catalog, credentials=()):
         return None
     kind, target = topic.split('.',1)
     target, _, interval = target.partition('@')
-    if target.upper() not in (symbol, board) or interval not in ('','tick'):
+    if target.upper() not in (symbol, board) or interval not in ('','tick','*'):
         raise ProviderError('SSI_TOPIC_SCOPE_MISMATCH')
     record = public_record(dict(frame, topic=f'{kind}.{symbol}@tick'), {symbol}, credentials)
     return dict(record, exchange=board, source_topic=topic)

@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 import json
 from pathlib import Path
 import threading
+from types import SimpleNamespace
 from urllib.parse import parse_qs,urlparse
 
 import pytest
@@ -55,7 +56,9 @@ def test_encrypted_parquet_roundtrip_keeps_all_bytes_no_plaintext_market_assets(
     for p in j.manifest['files']:assert files['run/'+p['path']]==(j.folder/p['path']).read_bytes()
     with pytest.raises(Exception):unpack(assets,b'y'*32,context)
     with pytest.raises(ValueError):unpack(assets,key,'wrong-context')
-    damaged=dict(assets);damaged['part-0000.enc']=damaged['part-0000.enc'][:-1]+b'!'
+    damaged=dict(assets)
+    part=damaged['part-0000.enc']
+    damaged['part-0000.enc']=part[:-1]+bytes([part[-1] ^ 1])
     with pytest.raises(ValueError,match='HASH'):unpack(damaged,key,context)
 
 
@@ -176,9 +179,9 @@ def test_market_topics_capture_every_equity_board_and_skip_nonstocks():
     assert catalog == {symbol:board for board,symbol in securities.items()}
     subscriptions = {request['topics'][0] for request in requests(['ACB'],market=True)}
     assert {topic for topic in subscriptions if topic.startswith(('trade.','quote.'))} == {
-        f'{kind}.{board.lower()}@tick' for kind in ('trade','quote') for board in securities}
+        f'{kind}.{board.lower()}@*' for kind in ('trade','quote') for board in securities}
     for board,symbol in securities.items():
-        packet = dict(channel='DATA',topic=f'quote.{board.lower()}@tick',
+        packet = dict(channel='DATA',topic=f'quote.{board.lower()}@*',
                       data=dict(s=symbol,t='2026/11/27 09:20:00',bids=[['20','100']],asks=[]))
         row = market_record(packet,['ACB'],catalog)
         assert row['exchange'] == board and row['symbol'] == symbol and row['source_topic'] == packet['topic']
@@ -188,6 +191,29 @@ def test_market_topics_capture_every_equity_board_and_skip_nonstocks():
         market_record(dict(packet,topic='quote.hose@tick'),['ACB'],catalog)
     with pytest.raises(ProviderError,match='SSI_UNREQUESTED_PRIVATE_CHANNEL'):
         market_record(dict(packet,channel='TRADING'),['ACB'],catalog)
+
+
+@pytest.mark.parametrize('deliver_data', [False, True])
+def test_market_probe_requires_quotes_and_trades_beyond_subscription_acks(monkeypatch, deliver_data):
+    from scripts import github_ssi_realtime as worker
+
+    catalog = {'ACB':'HOSE','SHS':'HNX','A32':'UPCOM'}
+    monkeypatch.setattr(worker, 'SSIReadOnly', lambda: SimpleNamespace(stock_catalog=lambda: catalog))
+
+    async def fake_collect(client, symbols, seconds, stop, receive, telemetry, *, catalog):
+        telemetry('CONNECTED_WAITING_DATA', {})
+        for _ in worker.requests(symbols, market=True):
+            telemetry('SUBSCRIPTION_ACK', {'status':'ok'})
+        if deliver_data:
+            for symbol, exchange in catalog.items():
+                for kind in ('QUOTE', 'TRADE'):
+                    receive(dict(kind=kind, symbol=symbol, exchange=exchange))
+
+    monkeypatch.setattr(worker, 'collect', fake_collect)
+    proof = worker.market_probe(20, ['ACB'])
+    assert proof['state'] == ('MARKET_PROBE_ALL_BOARDS_OBSERVED' if deliver_data else 'MARKET_PROBE_PARTIAL_OBSERVATIONS')
+    assert len(proof['symbols_with_quotes']) == (3 if deliver_data else 0)
+    assert len(proof['symbols_with_trades']) == (3 if deliver_data else 0)
 
 
 def test_market_segments_are_recoverable_and_separate_from_monitor_checkpoints(tmp_path):

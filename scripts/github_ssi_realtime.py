@@ -64,10 +64,15 @@ def market_probe(seconds, symbols):
     client = SSIReadOnly()
     catalog = client.stock_catalog()
     state, quotes, trades, acknowledgements = {}, Counter(), Counter(), Counter()
+    quote_symbols, trade_symbols = set(), set()
 
     def receive(row):
-        if row['kind'] in ('QUOTE','TRADE'):
-            (quotes if row['kind'] == 'QUOTE' else trades)[row['exchange']] += 1
+        if row['kind'] == 'QUOTE':
+            quotes[row['exchange']] += 1
+            quote_symbols.add(row['symbol'])
+        elif row['kind'] == 'TRADE':
+            trades[row['exchange']] += 1
+            trade_symbols.add(row['symbol'])
 
     def telemetry(name, info):
         if name == 'CONNECTED_WAITING_DATA':
@@ -79,9 +84,15 @@ def market_probe(seconds, symbols):
 
     asyncio.run(collect(client,symbols,seconds,threading.Event(),receive,telemetry,catalog=catalog))
     required = len(requests(symbols,market=True))
-    passed = state.get('connected') and acknowledgements['ok'] >= required and not state.get('stream_error')
-    return dict(state='MARKET_PROBE_CONNECTED' if passed else 'MARKET_PROBE_FAILED',
-                catalog=dict(Counter(catalog.values())), quotes=dict(quotes), trades=dict(trades),
+    catalog_counts = Counter(catalog.values())
+    subscribed = state.get('connected') and acknowledgements['ok'] >= required and not state.get('stream_error')
+    observed = all(quotes[board] and trades[board] for board in catalog_counts)
+    probe_state = 'MARKET_PROBE_FAILED'
+    if subscribed:
+        probe_state = 'MARKET_PROBE_ALL_BOARDS_OBSERVED' if observed else 'MARKET_PROBE_PARTIAL_OBSERVATIONS'
+    return dict(state=probe_state, catalog=dict(catalog_counts), quotes=dict(quotes), trades=dict(trades),
+                symbols_with_quotes=dict(Counter(catalog[symbol] for symbol in quote_symbols)),
+                symbols_with_trades=dict(Counter(catalog[symbol] for symbol in trade_symbols)),
                 subscription_acks=dict(acknowledgements), subscriptions_requested=required,
                 recorded_or_published=False,
                 market_coverage_verified=False, **state)
@@ -224,10 +235,13 @@ def run(mode='smoke',session='morning',seconds=60,*,root=ROOT):
         if stopped:service.stop()
         if time.monotonic()-last_log>=60:
             s=service.status()
+            if market:
+                market_result.update(market.status(), unpublished_segments=len(failed_segments))
             result.update(capture=s,heartbeat_at_utc=datetime.now(timezone.utc).isoformat(),
                           worker_start_verified=bool(s.get('first_connected_at')),market_coverage_verified=False)
             atomic(report,result)
-            print(json.dumps({k:s[k] for k in ('state','quotes','trades','gaps','rejected','persisted_records','first_connected_at','connection_health')}),flush=True)
+            heartbeat = {k:s[k] for k in ('state','quotes','trades','gaps','rejected','persisted_records','first_connected_at','connection_health')}
+            print(json.dumps(dict(heartbeat, market_capture=market_result)),flush=True)
             last_log=time.monotonic()
         if time.monotonic()>=next_checkpoint:
             try:checkpoints.append(store.publish(service,session,run_id,attempt))
@@ -271,7 +285,7 @@ def main():
         r=dict(state='FAILED_SSI_CLOUD_WORKER',error_code=message if re.fullmatch('[A-Z0-9_]{1,90}',message) else type(error).__name__)
         path=ROOT/'report/github/ssi_realtime_result.json';path.parent.mkdir(parents=True,exist_ok=True);atomic(path,r)
     print(json.dumps(r),flush=True)
-    return 0 if r['state'] in ('NETWORK_PREFLIGHT_PASSED','MARKET_PROBE_CONNECTED','NOT_SCHEDULED_NON_TRADING_DATE','COLLECTED_ENCRYPTED_AND_RESTORE_VERIFIED','SMOKE_ENCRYPTED_AND_RESTORE_VERIFIED') else 1
+    return 0 if r['state'] in ('NETWORK_PREFLIGHT_PASSED','MARKET_PROBE_ALL_BOARDS_OBSERVED','NOT_SCHEDULED_NON_TRADING_DATE','COLLECTED_ENCRYPTED_AND_RESTORE_VERIFIED','SMOKE_ENCRYPTED_AND_RESTORE_VERIFIED') else 1
 
 
 if __name__=='__main__':raise SystemExit(main())
