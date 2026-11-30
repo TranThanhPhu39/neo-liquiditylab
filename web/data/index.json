@@ -1,7 +1,7 @@
 {
   "format": "liquiditylab-cloud-v1",
-  "latest_day": "2026-11-27",
-  "generated_at": "2026-11-27T17:19:07.973910+07:00",
+  "latest_day": "2026-11-30",
+  "generated_at": "2026-11-30T22:06:00.953527+07:00",
   "provider": "dnse",
   "normalization_version": "dnse-canonical-v1",
   "rule_hash": "5b2b5d53198bebf5d4e08949b2d025645ab802c8006d64fdc1900093ae121474",
@@ -2432,6 +2432,116 @@
           "sha256": "e920d3d4d9ad96ab4cb138a4706c75cda91a845e51408ec379aaac9035f8c319",
           "bytes": 143065,
           "records": 1738
+        }
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "fingerprint": "b01bab5442df51a9afdbc711b14207587fc3b69de2a93cc0f6f3f1b6be0b48db",
+      "catalog_symbols": 1517,
+      "preferred_time": "14:20",
+      "market": {
+        "path": "2026-11-30/market-5e3fc2570205b10d.json.gz",
+        "sha256": "5e3fc2570205b10df832c3c049d29ba5ea3ad444d511fbae1ea7e4dd2c253ae9",
+        "bytes": 379113,
+        "records": 3392
+      },
+      "groups": {
+        "0": {
+          "path": "2026-11-30/history-0-6cb10e2da0dcf25c.json.gz",
+          "sha256": "6cb10e2da0dcf25c2fb9adcebd927e5cf7cdd4efe75a75da1e46adeeaa065e04",
+          "bytes": 149101,
+          "records": 1832
+        },
+        "1": {
+          "path": "2026-11-30/history-1-42ac0570b937597a.json.gz",
+          "sha256": "42ac0570b937597ace65b377a1187b028d8e4ed75bd490ae7f5a1d41275d38c4",
+          "bytes": 106338,
+          "records": 1284
+        },
+        "2": {
+          "path": "2026-11-30/history-2-f9def537ee075528.json.gz",
+          "sha256": "f9def537ee0755287f0189eeebb83aafe40c77dc8cf6967374aa4b4c792939cf",
+          "bytes": 129215,
+          "records": 1599
+        },
+        "3": {
+          "path": "2026-11-30/history-3-b9191f3a3401e547.json.gz",
+          "sha256": "b9191f3a3401e5474681da8bd25d3fe2e54edbe236a8f7e4cadf8f43218e6931",
+          "bytes": 100998,
+          "records": 1269
+        },
+        "4": {
+          "path": "2026-11-30/history-4-c38045e12246b683.json.gz",
+          "sha256": "c38045e12246b683a601af68b78fb9515ebf881db92d11fef3f804c9096425f1",
+          "bytes": 124806,
+          "records": 1530
+        },
+        "5": {
+          "path": "2026-11-30/history-5-e4c23861749e4d94.json.gz",
+          "sha256": "e4c23861749e4d94d5845e6e0d55c21c244842e631ee851800b3c1725d046cc9",
+          "bytes": 96292,
+          "records": 1210
+        },
+        "6": {
+          "path": "2026-11-30/history-6-d93b42731717b382.json.gz",
+          "sha256": "d93b42731717b3823ef9bb0b9a85d95f68a9e7c6382031772f94a801d41112b2",
+          "bytes": 138193,
+          "records": 1699
+        },
+        "7": {
+          "path": "2026-11-30/history-7-0cd1ae376a40e3b8.json.gz",
+          "sha256": "0cd1ae376a40e3b8922931834197f754f94c5a72d0a4ef0b0757fb3ed625eb18",
+          "bytes": 117019,
+          "records": 1455
+        },
+        "8": {
+          "path": "2026-11-30/history-8-c4c1db08206c1825.json.gz",
+          "sha256": "c4c1db08206c1825e5f0ff8e677867580f0775c8275501b8c4306474b982ec0a",
+          "bytes": 147048,
+          "records": 1815
+        },
+        "9": {
+          "path": "2026-11-30/history-9-412eb1e4d4457524.json.gz",
+          "sha256": "412eb1e4d4457524ac3054f842980362bd912669b02574211237cb19f925c81b",
+          "bytes": 131751,
+          "records": 1611
+        },
+        "a": {
+          "path": "2026-11-30/history-a-c3fb6408a6499d49.json.gz",
+          "sha256": "c3fb6408a6499d49e61fa620fec3710d2985721fee0e96a0abba9d7fc24ffaa3",
+          "bytes": 138734,
+          "records": 1703
+        },
+        "b": {
+          "path": "2026-11-30/history-b-7a55f6d919c031d3.json.gz",
+          "sha256": "7a55f6d919c031d36388b12b043642659ddf10cb1e8743313ec2979bf41f0b86",
+          "bytes": 95591,
+          "records": 1161
+        },
+        "c": {
+          "path": "2026-11-30/history-c-d78ac9dfce530ed3.json.gz",
+          "sha256": "d78ac9dfce530ed3478be9244a689d485d08157dbb7b9b95848640cf79d4ec6c",
+          "bytes": 112629,
+          "records": 1407
+        },
+        "d": {
+          "path": "2026-11-30/history-d-00331876e8e19814.json.gz",
+          "sha256": "00331876e8e19814254c6c60fe268574936f2426c57f423a90a8a16cc5a4905b",
+          "bytes": 109405,
+          "records": 1363
+        },
+        "e": {
+          "path": "2026-11-30/history-e-a9ffaa6a11a48f4a.json.gz",
+          "sha256": "a9ffaa6a11a48f4a6e04d52f0637ffb1cb513e08dfd9d7368c9f3a0cdbecf80c",
+          "bytes": 115270,
+          "records": 1420
+        },
+        "f": {
+          "path": "2026-11-30/history-f-08bb411810c5c86a.json.gz",
+          "sha256": "08bb411810c5c86a6c5bb2864857e26cef639073805a3aa046cb4fbb330f961a",
+          "bytes": 130505,
+          "records": 1578
         }
       }
     }
