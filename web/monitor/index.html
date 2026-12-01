@@ -51,7 +51,17 @@
   <div id="unitWarning" class="warning" hidden></div>
 
   <section id="watchScreen" class="screen" hidden>
-    <section class="panel"><div class="panel-heading"><div><h2>Danh sách theo dõi tại mốc đang xem</h2><p id="watchDescription">Xem sổ lệnh gần nhất tại hoặc trước giờ đã nhập.</p></div><button id="watchEnd" class="outline">Đến cuối phiên</button></div><div class="watch-clock"><label><span id="watchTimeLabel">Mốc nguồn (giờ Việt Nam)</span><input id="watchTime" type="text" placeholder="HH:mm:ss" maxlength="8" autocomplete="off" value="09:15:00"></label><button id="applyWatchTime" class="outline">Xem tại mốc này</button><span id="watchStatus" class="subtle" role="status"></span></div><div id="watchTable" class="table-scroll"></div></section>
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Danh sách theo dõi tại mốc đang xem</h2><p id="watchDescription">Xem sổ lệnh gần nhất tại hoặc trước giờ đã nhập.</p></div><button id="watchEnd" class="outline">Đến cuối phiên</button></div>
+      <div class="watch-clock">
+        <label><span id="watchTimeLabel">Mốc nguồn (giờ Việt Nam)</span><input id="watchTime" type="text" placeholder="HH:mm:ss" maxlength="8" autocomplete="off" value="09:15:00"></label>
+        <button id="applyWatchTime" class="outline" type="button">Xem tại mốc này</button>
+        <button id="refreshWatch" class="outline" type="button" hidden>Cập nhật</button>
+        <span id="watchStatus" class="subtle" role="status"></span>
+        <p id="watchRefreshStatus" class="subtle watch-refresh-status" role="status" hidden></p>
+      </div>
+      <div id="watchTable" class="table-scroll"></div>
+    </section>
     <div class="two-panels"><section class="panel"><div class="panel-heading"><h2>Chất lượng đến mốc phát lại</h2><span id="watchQualityClock" class="pill">—</span></div><div id="watchQuality"></div></section><section class="panel"><div class="panel-heading"><h2>Sự kiện của mã đang mở</h2><button id="watchToAnalysis" class="link-button">Mở phân tích ↗</button></div><div id="watchEvents" class="event-list"></div></section></div>
     <section class="panel"><div class="panel-heading"><h2>Danh mục thị trường và dữ liệu đã lưu</h2><span id="inventoryScope" class="pill">THỐNG KÊ CẢ NGÀY</span></div><div class="market-pager"><button id="marketPrev" class="outline">← Trước</button><span id="marketPageLabel" class="subtle"></span><button id="marketNext" class="outline">Sau →</button></div><div id="inventory" class="table-scroll"></div><p id="inventoryHelp" class="chart-foot">Bộ lọc mã và sàn áp dụng cho cả hai bảng. Mỗi trang có tối đa 50 mã. Số quan sát và sự kiện của danh mục là thống kê cả ngày.</p></section>
   </section>

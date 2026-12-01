@@ -329,3 +329,24 @@ def test_public_market_release_search_keeps_earlier_segments_when_feed_rolls(mon
     assert api.market_tags(day) == [previous, latest]
     with pytest.raises(ValueError, match='PUBLIC_RELEASE_DAY_INVALID'):
         api.market_tags('../releases')
+
+
+def test_manual_market_refresh_checks_earlier_than_poll_without_repeated_requests(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from src.monitoring import ssi_market_replay
+
+    clock = 100
+    day = '2026-12-01'
+    first = 'ssi-market-2026-12-01-morning-20261201020001140230-1-1'
+    second = 'ssi-market-2026-12-01-morning-20261201021503647339-1-1'
+    discovered = [[first], [first, second]]
+    monkeypatch.setattr(ssi_market_replay.time, 'monotonic', lambda: clock)
+    api = SimpleNamespace(market_tags=lambda day: discovered.pop(0))
+    replay = ssi_market_replay.SSIMarketReplay(tmp_path, SimpleNamespace(api=api))
+
+    assert replay.recent(day) == [first]
+    clock += 1
+    assert replay.recent(day, refresh=True) == [first]
+    clock += 10
+    assert replay.recent(day) == [first]
+    assert replay.recent(day, refresh=True) == [second, first]

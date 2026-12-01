@@ -101,6 +101,9 @@ main { margin-left: var(--sidebar-width); padding: 0 clamp(12px, 2vw, 30px) 24px
   transform: translateY(-46%); pointer-events: none; color: var(--ink);
 }
 #watchTime { width: 9ch; box-sizing: content-box; font-variant-numeric: tabular-nums; }
+.watch-clock { flex-wrap: wrap; }
+#refreshWatch { font-weight: 650; white-space: nowrap; }
+.watch-clock .watch-refresh-status { flex-basis: 100%; margin: 0; }
 @media (max-width: 420px) {
   .day-fields #dayInput { width: 100%; min-width: 0; }
   .day-fields #dayInput:not([hidden]) + select { width: 31px; flex: 0 0 31px; }

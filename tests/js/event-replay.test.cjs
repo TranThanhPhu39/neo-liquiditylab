@@ -136,6 +136,7 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
   for(const file of ['model.js','heatmap.js','live-model.js','capture-model.js','http.js','breakout.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../../web/monitor',file),'utf8'),context);
   for(let i=0;i<3;i++)await new Promise(r=>setImmediate(r));
   assert.equal(get('breakoutRun').disabled,false);
+  assert.equal(get('refreshWatch').hidden,true);
   await get('breakoutRun').emit('click');assert.equal(get('breakoutResult').hidden,false);
   assert.match(get('breakoutReference').textContent,/Mức thăm dò/);
   assert.equal(get('error').hidden,true);assert.equal(get('eventCount').textContent,'0');assert.ok(draws>0);
@@ -159,6 +160,9 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
     await get('play').emit('click');raf.shift()(1000);assert.equal(get('cursor').value,7);
     get('dataMode').value='capture';await get('dataMode').emit('change');
     assert.equal(get('dataMode').value,'capture');assert.equal(get('error').hidden,true,get('error').textContent);
+    assert.equal(get('refreshWatch').hidden,false);
+    await get('refreshWatch').emit('click');
+    assert.match(get('watchRefreshStatus').textContent,/Chưa có mốc SSI mới.*108 quan sát/);
     assert.equal(get('symbolSelect').value,'ACB');assert.match(get('provenance').textContent,/101/);
     assert.match(get('watchQuality').textContent,/SSI/);assert.equal(get('openConfig').disabled,true);
     assert.doesNotMatch(get('watchQuality').textContent,/UNVERIFIED_SSI_QUOTE|xác minh/i);
@@ -177,6 +181,10 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
     assert.equal(get('error').hidden,true,get('error').textContent);
     assert.match(get('provenance').textContent,/SHS.*HNX.*SSI/);assert.match(get('viewBadge').textContent,/CHECKPOINT/);
     assert.equal(get('play').disabled,false);assert.equal(get('exportJSON').hidden,true);
+    await get('refreshWatch').emit('click');
+    assert.match(get('watchRefreshStatus').textContent,/Chưa có mốc SSI mới.*1 quan sát/);
+    const refreshRequest=requests.find(r=>r.url.startsWith('/api/live/market-view?')&&r.url.includes('refresh=1'));
+    assert.equal(new URLSearchParams(refreshRequest.url.split('?')[1]).get('symbol'),'SHS');
     get('symbolSelect').value='FPT';await get('applySymbol').emit('click');
     get('dataMode').value='history';await get('dataMode').emit('change');
     assert.equal(get('dataMode').value,'history');assert.equal(get('symbolSelect').value,'FPT');

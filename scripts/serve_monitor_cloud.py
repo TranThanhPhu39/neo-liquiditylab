@@ -167,7 +167,8 @@ class CloudHandler(Handler):
                 day=args.get('day',[''])[0];symbol=args.get('symbol',[''])[0]
                 segment=args.get('segment',[''])[0];start=args.get('start',[None])[0]
                 if self.server.market_capture:
-                    result=self.server.market_capture.view(day,symbol,segment=segment,start=int(start) if start is not None else None)
+                    result=self.server.market_capture.view(day,symbol,segment=segment,
+                        start=int(start) if start is not None else None,refresh=args.get('refresh')==['1'])
                 else:
                     result=dict(day=day,symbol=symbol,frames=[],catalog=[],market_state='NO_CHECKPOINT')
                 return self.send_json(result)

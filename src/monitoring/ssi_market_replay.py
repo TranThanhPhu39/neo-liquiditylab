@@ -33,10 +33,10 @@ class SSIMarketReplay:
             _, (temporary, _, _) = self.cache.popitem()
             temporary.cleanup()
 
-    def recent(self, day):
+    def recent(self, day, *, refresh=False):
         now = time.monotonic()
-        tags, refresh_after = self.tags_by_day.get(day, ([], 0))
-        if now >= refresh_after:
+        tags, checked_at = self.tags_by_day.get(day, ([], float('-inf')))
+        if now - checked_at >= (10 if refresh else 45):
             api = self.checkpoints.api
             try:
                 found = api.market_tags(day)
@@ -48,7 +48,7 @@ class SSIMarketReplay:
             # Session names do not sort by clock; the timestamp does.
             tags = sorted((tag for tag in tags if tag.startswith(prefix) and TAG.fullmatch(tag)),
                           key=lambda tag: TAG.fullmatch(tag)[2], reverse=True)[:RECENT_SEGMENTS]
-            self.tags_by_day[day] = (tags, now + 45)
+            self.tags_by_day[day] = (tags, now)
             self.tags_by_day.move_to_end(day)
             if len(self.tags_by_day) > 6:
                 self.tags_by_day.popitem(last=False)
@@ -77,12 +77,12 @@ class SSIMarketReplay:
         self.cache[tag] = (temporary, folder, manifest)
         return folder, manifest
 
-    def view(self, day, symbol='', *, segment='', start=None):
+    def view(self, day, symbol='', *, segment='', start=None, refresh=False):
         if date.fromisoformat(day).isoformat() != day or symbol and not SYMBOL.fullmatch(symbol):
             raise ValueError('SSI_MARKET_QUERY_INVALID')
         if start is not None and (not segment or not symbol or not 0 <= start <= 2_000_000):
             raise ValueError('SSI_MARKET_START_INVALID')
-        tags = self.recent(day)
+        tags = self.recent(day, refresh=refresh)
         if segment:
             if segment not in tags and (segment not in self.cache or self.cache[segment][2]['day'] != day):
                 raise ValueError('SSI_MARKET_SEGMENT_UNAVAILABLE')

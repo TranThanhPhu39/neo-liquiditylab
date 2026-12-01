@@ -18,6 +18,7 @@
   let tradePack=null,tradeError='',tradeLoading=false,chartLayout=null,hosted=false,readOnly=false;
   let mode='history',capture=new MonitorCapture.Replay(),captureStatus={},captureRuns=[],following=false,captureEpoch=0,captureEvents=0,appliedCaptureEvents=0,captureEventCutoff=null,captureTimer=null,eventTimer=null;
   let captureSymbol='ACB',marketPacket=null,captureInventory=null,marketCheckedAt=0,inventoryCheckedAt=0;
+  let refreshingCapture=false;
   const isCapture=()=>mode==='capture';
   const isMarketCapture=()=>isCapture()&&marketPacket!==null;
   const bookPriceDigits=()=>isCapture()&&data?.price_unit!=='VND'?3:0;
@@ -72,6 +73,8 @@
     for(const id of ['marketExchange','marketSearch'])$(id).disabled=isCapture();
     $('marketFilters').hidden=isCapture();
     $('dayInput').hidden=isCapture();
+    $('refreshWatch').hidden=!isCapture();
+    if(!isCapture())watchRefreshStatus('');
     $('watchTimeLabel').textContent=isCapture()?'Mốc nhận (giờ Việt Nam)':'Mốc nguồn (giờ Việt Nam)';
     $('watchDescription').textContent=isCapture()?'Tua bản thu theo giờ nhận.':'Xem sổ lệnh gần nhất tại hoặc trước giờ đã nhập.';
     $('inventoryScope').textContent=isCapture()?'BẢN THU ĐANG XEM':'THỐNG KÊ CẢ NGÀY';
@@ -97,7 +100,7 @@
     const quoteAge=captureStatus.quote_ages?.[data?.symbol]??captureStatus.quote_age_seconds;
     const q=isMarketCapture()?marketPacket.total:active?captureStatus.quote_counts?.[data?.symbol]:captureRuns.find(r=>r.run_id===capture.meta?.run_id)?.quote_counts?.[data?.symbol];
     $('modeStatus').textContent=isMarketCapture()?`${fmt(q)} quan sát sổ lệnh trong đoạn SSI đã lưu · ${fmt(marketPacket.market_symbols)} mã danh mục trên ba sàn · Tự kiểm tra đoạn mới khi theo dõi.`:label+' · '+fmt(q)+' quan sát đã thu của mã'+(active?' · '+fmt(captureStatus.gaps)+' khoảng kết nối ngắt':'')+(active&&quoteAge!==null&&quoteAge!==undefined?' · Bản tin gần nhất '+fmt(quoteAge)+' giây trước':'')+'. Tạm dừng màn hình không dừng bộ thu.';
-    $('pauseCapture').disabled=!following;$('followLatest').disabled=following&&(active||isMarketCapture());
+    $('pauseCapture').disabled=!following;$('followLatest').disabled=refreshingCapture||following&&(active||isMarketCapture());
     $('captureEarlier').disabled=!data?.frames.length||data.frames[0].index===0;
     $('captureLater').disabled=!data?.frames.length||data.frames.at(-1).index>=capture.window.total-1;
     $('connection').textContent=label;
@@ -127,22 +130,24 @@
     if(!isCapture()||isMarketCapture())return;capture.window.events=[];captureEventCutoff=null;if(eventTimer!==null)return;
     eventTimer=setTimeout(()=>{eventTimer=null;return captureEventQuery().catch(e=>{if(isCapture())showError(e.message);});},250);
   }
-  async function loadCapture(start=null,{delta=false}={}){
+  async function loadCapture(start=null,{delta=false,manual=false}={}){
     if(!isCapture())return;
     const epoch=++captureEpoch;captureEvents++;captureEventCutoff=null;stop();
     const run=$('captureRun').value,symbol=captureSymbol,entry=captureRuns.find(r=>r.run_id===run);
     $('error').hidden=true;
-    if(!entry?.symbols.includes(symbol)){await loadMarketCapture(symbol,epoch,start,delta);return;}
-    marketPacket=null;
+    if(!entry?.symbols.includes(symbol)){await loadMarketCapture(symbol,epoch,start,{delta,manual});return;}
     const same=capture.meta?.run_id===run&&capture.meta?.symbol===symbol;
-    if(!same||!delta){capture=new MonitorCapture.Replay();emptyCapture('Đang tải bản thu '+symbol+'…');}
+    const next=same&&delta?capture:new MonitorCapture.Replay();
+    if(next!==capture&&!manual){marketPacket=null;capture=next;emptyCapture('Đang tải bản thu '+symbol+'…');}
     const after=delta&&same?(capture.window.frames.at(-1)?.index??-1):-1;
     const afterTrade=delta&&same?(capture.window.trades.at(-1)?.capture_ordinal??-1):-1;
     const url='/api/live/view?run_id='+run+'&symbol='+symbol+(start!==null?'&start='+start:'&after='+after+'&after_trade='+afterTrade);
     const packet=await api(url);if(!isCapture()||epoch!==captureEpoch)return;
+    if(manual&&!packet.frames.length&&data?.symbol===symbol&&data.day===entry.day)return;
+    marketPacket=null;capture=next;
     data=capture.accept(packet);tradePack={trades:capture.window.trades,unit_status:capture.window.units};tradeError='';notes=[];
     if(!data.frames.length){emptyCapture('Chưa có sổ lệnh cho '+symbol+' trong bản thu này. Màn hình sẽ cập nhật khi nhận bản tin.');renderSide();return;}
-    index=data.frames.length-1;selected=null;$('reviewForm').dataset.event='';
+    index=data.frames.length-1;selected=null;if(manual)watchTimeEdited=false;$('reviewForm').dataset.event='';
     $('play').disabled=false;$('cursor').disabled=false;$('openConfig').disabled=true;
     $('cursor').max=data.frames.length-1;$('cursor').value=index;
     const verified=capture.window.units==='EMPIRICALLY_VERIFIED';$('unitWarning').hidden=verified;
@@ -152,14 +157,16 @@
     if(!readOnly){const rows=await api('/api/live/reviews?run_id='+run+'&symbol='+symbol);if(!isCapture()||epoch!==captureEpoch)return;notes=rows;}
     renderSide();setPage(page);render();captureState();await captureEventQuery();
   }
-  async function loadMarketCapture(symbol,epoch,start,refresh){
+  async function loadMarketCapture(symbol,epoch,start,{delta,manual}){
     const day=$('daySelect').value,previous=marketPacket;
-    if(!refresh&&start===null){marketPacket=null;capture=new MonitorCapture.Replay();emptyCapture('Đang kiểm tra checkpoint SSI của '+symbol+'…');}
+    if(!delta&&!manual&&start===null){marketPacket=null;capture=new MonitorCapture.Replay();emptyCapture('Đang kiểm tra checkpoint SSI của '+symbol+'…');}
     marketCheckedAt=Date.now();
     const query=new URLSearchParams({day,symbol});
     if(start!==null&&previous){query.set('start',start);query.set('segment',previous.segment);}
+    if(manual)query.set('refresh','1');
     const packet=await api('/api/live/market-view?'+query);
     if(!isCapture()||epoch!==captureEpoch)return;
+    if(manual&&!packet.frames.length&&data?.symbol===symbol&&data.day===day)return;
     marketPacket=packet;
     if(packet.catalog?.length)captureInventory=packet;
     if(!packet.frames.length){
@@ -169,7 +176,7 @@
         'Chưa thấy sổ lệnh của '+symbol+' trong các checkpoint SSI gần nhất.');
       renderSide();renderCaptureInventory();return;
     }
-    if(refresh&&previous?.segment===packet.segment&&data?.symbol===symbol)return;
+    if(delta&&previous?.segment===packet.segment&&data?.symbol===symbol)return;
     capture=new MonitorCapture.Replay();data=capture.accept(packet);notes=[];selected=null;
     tradePack={trades:capture.window.trades,unit_status:capture.window.units};
     index=data.frames.length-1;watchTimeEdited=false;
@@ -194,9 +201,9 @@
     try{
       captureStatus=await api('/api/live/status');if(!isCapture()||epoch!==pollEpoch)return;
       csrf=captureStatus.csrf;readOnly=Boolean(captureStatus.read_only);
-      if(following){
+      if(following&&!refreshingCapture){
         if(captureStatus.run_id&&$('captureRun').value!==captureStatus.run_id){
-          if(!captureRuns.some(r=>r.run_id===captureStatus.run_id))captureRuns=await api('/api/live/runs');if(!isCapture()||epoch!==pollEpoch)return;
+          if(!captureRuns.some(r=>r.run_id===captureStatus.run_id))captureRuns=await api('/api/live/runs');if(!isCapture()||epoch!==pollEpoch||refreshingCapture)return;
           captureOptions(null,captureRuns.find(r=>r.run_id===captureStatus.run_id)?.day,captureStatus.run_id);
         }
         const selected=captureRuns.find(r=>r.run_id===$('captureRun').value);
@@ -272,6 +279,7 @@
     if(!hasSymbol(symbol)){showError('Nhập mã cổ phiếu, ví dụ VNM, SHS hoặc A32.');return;}
     $('symbolSelect').value=symbol;
     if(isCapture()){
+      watchRefreshStatus('');
       captureSymbol=symbol;marketPage=0;following=$('captureRun').value===captureStatus.run_id;
       await loadCapture();return;
     }
@@ -367,7 +375,8 @@
   }
   function renderCaptureWatch(){
     const f=data.frames[index];$('watchTable').replaceChildren(table(['Mã','Bid1','Ask1','Depth mua','Depth bán','Mốc nhận','Trạng thái'],[[data.symbol,fmt(f.bids[0]?.[0],3),fmt(f.asks[0]?.[0],3),fmt(f.features.bid_depth),fmt(f.features.ask_depth),clock(f.time),isMarketCapture()?'Quan sát SSI đã lưu':reasons[f.features.reason]||states[f.features.detector_state]||'Chưa đủ điều kiện']]));
-    $('watchStatus').textContent=isMarketCapture()?'Đoạn SSI đã lưu · giờ nhận '+clock(f.time):'Giờ nhận '+clock(f.time);
+    $('watchStatus').textContent=(isMarketCapture()?'Đoạn SSI đã lưu · giờ nhận ':'Giờ nhận ')+clock(f.time)+
+      ' · '+fmt(f.index+1)+' / '+fmt(capture.window.total)+' quan sát';
     renderCaptureInventory();
   }
   function renderCaptureInventory(){
@@ -443,10 +452,56 @@
     stop();watchTimeEdited=false;$('watchTime').value=t;watchPoint=isCapture()?null:point;
     setIndex(M.indexAt(data,M.time(point)),true);
   }
+  function watchRefreshStatus(message){
+    const status=$('watchRefreshStatus');
+    status.textContent=message;
+    status.hidden=!message;
+  }
+  async function refreshCapture({resume=false}={}){
+    if(!isCapture()||refreshingCapture)return;
+    const modeEpoch=pollEpoch,day=$('daySelect').value,symbol=captureSymbol;
+    const previousRun=capture.meta?.run_id,previousTime=data?.frames.at(-1)?.time,previousTotal=capture.window.total;
+    let requestEpoch=++captureEpoch;
+    refreshingCapture=true;
+    $('refreshWatch').disabled=true;
+    $('refreshWatch').textContent='Đang cập nhật…';
+    if(!resume)watchRefreshStatus('Đang kiểm tra dữ liệu SSI mới nhất của '+symbol+'…');
+    try{
+      const [status,runs]=await Promise.all([api('/api/live/status'),api('/api/live/runs')]);
+      if(!isCapture()||modeEpoch!==pollEpoch||requestEpoch!==captureEpoch)return;
+      captureStatus=status;captureRuns=runs;
+      const eligible=runs.filter(r=>resume||r.day===day);
+      const run=(status.active&&eligible.find(r=>r.run_id===status.run_id))||eligible[0];
+      if(run)captureOptions(null,run.day,run.run_id);
+      if(resume)following=true;
+      requestEpoch=captureEpoch+1;
+      await loadCapture(null,{manual:true});
+      if(!isCapture()||modeEpoch!==pollEpoch||requestEpoch!==captureEpoch)return;
+      captureState();
+      if(resume)return;
+      const last=data?.frames.at(-1)?.time;
+      if(!last){watchRefreshStatus('Chưa có sổ lệnh SSI của '+symbol+' trong phần dữ liệu hiện có.');return;}
+      const unchanged=last===previousTime&&capture.window.total===previousTotal&&capture.meta.run_id===previousRun;
+      const transactions=capture.window.trades.filter(t=>M.time(t.time)<=M.time(last)).length;
+      watchRefreshStatus((unchanged?'Chưa có mốc SSI mới.':'Đã cập nhật '+symbol+'.')+
+        ' Giờ nhận mới nhất '+clock(last)+' · '+fmt(capture.window.total)+' quan sát trong bản thu'+
+        ' · '+fmt(transactions)+' giao dịch khớp trong phần đã tải.');
+    }catch(error){
+      if(!isCapture()||modeEpoch!==pollEpoch||requestEpoch!==captureEpoch)return;
+      if(resume)showError(error.message);
+      else watchRefreshStatus('Lần cập nhật chưa thành công. Bạn có thể thử lại.');
+    }finally{
+      refreshingCapture=false;
+      $('refreshWatch').disabled=false;
+      $('refreshWatch').textContent='Cập nhật';
+      if(isCapture())captureState();
+    }
+  }
   $('dataMode').addEventListener('change',()=>switchMode($('dataMode').value));
-  $('captureRun').addEventListener('change',()=>{following=false;loadCapture().catch(e=>showError(e.message));});
+  $('captureRun').addEventListener('change',()=>{watchRefreshStatus('');following=false;loadCapture().catch(e=>showError(e.message));});
   $('pauseCapture').addEventListener('click',()=>{following=false;captureEpoch++;captureEvents++;clearTimeout(eventTimer);eventTimer=null;stop();captureState();if(data)render();});
-  $('followLatest').addEventListener('click',async()=>{try{const epoch=pollEpoch;captureStatus=await api('/api/live/status');captureRuns=await api('/api/live/runs');if(!isCapture()||epoch!==pollEpoch)return;const run=captureRuns.find(r=>r.run_id===captureStatus.run_id)||captureRuns[0];following=true;captureOptions(null,run?.day,run?.run_id);await loadCapture();}catch(e){showError(e.message);}});
+  $('followLatest').addEventListener('click',()=>refreshCapture({resume:true}));
+  $('refreshWatch').addEventListener('click',()=>refreshCapture());
   for(const [id,direction] of [['captureEarlier',-1],['captureLater',1]])$(id).addEventListener('click',()=>{if(!isCapture()||!data)return;following=false;const start=direction<0?Math.max(0,data.frames[0].index-5000):Math.min(capture.window.total-1,data.frames.at(-1).index+1);loadCapture(start).catch(e=>showError(e.message));});
   $('play').addEventListener('click',togglePlayback);
   document.addEventListener?.('keydown',event=>{
@@ -519,6 +574,7 @@
   $('daySelect').addEventListener('change',()=>{
     const day=$('daySelect').value;
     if(isCapture()){
+      watchRefreshStatus('');
       following=false;marketPage=0;captureInventory=null;inventoryCheckedAt=0;
       captureOptions(null,day);loadCapture().catch(e=>showError(e.message));
     }else if(day){
