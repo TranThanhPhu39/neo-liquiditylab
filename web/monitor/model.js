@@ -88,19 +88,29 @@ const EventReplay = (() => {
   function validateTrades(p,data){
     if(!p||p.symbol!==data.symbol||p.day!==data.day||!Array.isArray(p.trades))throw Error('Giao dịch khác ngày hoặc mã sổ lệnh.');
     if(p.state==='NOT_COLLECTED'&&!p.trades.length)return p;
-    if(p.format!=='liquiditylab-market-trades-v1'||p.provider!=='dnse'||p.board!=='G1'||p.market!=='STO'||p.price_unit!=='VND'||p.volume_unit!=='shares'||!p.quality||typeof p.quality.volume_reconciliation!=='string'||!['EMPIRICALLY_VERIFIED_FOR_ACB_TRADES','CUMULATIVE_SCALE_AND_MATCH_INCREMENT_RECONCILED','ASSUMED_SHARED_SCHEMA'].includes(p.unit_status)||p.trades.length>200000||!/^[a-f0-9]{64}$/.test(p.trade_dataset_id))throw Error('Tập giao dịch không đúng hợp đồng.');
+    const ssi=p.format==='liquiditylab-ssi-daily-trades-v1';
+    if(ssi){
+      if(p.provider!=='ssi'||p.price_unit!=='SSI_SOURCE_PRICE'||p.volume_unit!=='SSI_SOURCE_QUANTITY'||p.unit_status!=='UNVERIFIED_SSI_TRADE'||
+        p.quality?.coverage!=='CAPTURED_SSI_RECORDS_ONLY'||!Number.isInteger(p.quality.segments)||p.quality.segments<1||
+        !['AVAILABLE','NO_MATCH_RECORDS'].includes(p.state)||(p.state==='AVAILABLE')!==Boolean(p.trades.length)||
+        time(p.quality.from_receive)>time(p.quality.through_receive))throw Error('Tập giao dịch SSI không đúng hợp đồng.');
+    }else if(p.format!=='liquiditylab-market-trades-v1'||p.provider!=='dnse'||p.board!=='G1'||p.market!=='STO'||p.price_unit!=='VND'||p.volume_unit!=='shares'||!p.quality||typeof p.quality.volume_reconciliation!=='string'||!['EMPIRICALLY_VERIFIED_FOR_ACB_TRADES','CUMULATIVE_SCALE_AND_MATCH_INCREMENT_RECONCILED','ASSUMED_SHARED_SCHEMA'].includes(p.unit_status)||!/^[a-f0-9]{64}$/.test(p.trade_dataset_id))throw Error('Tập giao dịch không đúng hợp đồng.');
+    if(p.trades.length>200000)throw Error('Tập giao dịch vượt giới hạn hiển thị.');
     let previous=-Infinity;const ids=new Set();
     for(const t of p.trades){const at=time(t.time);time(t.received_at);
-      if(at<previous||new Date(at+7*3600000).toISOString().slice(0,10)!==data.day||numeric(t.price)===null||numeric(t.price)<=0||!Number.isSafeInteger(t.qty)||t.qty<=0||!Number.isSafeInteger(t.cumulative)||t.cumulative<t.qty||!['BUY','SELL','UNSPECIFIED'].includes(t.side)||!/^[a-f0-9]{64}$/.test(t.id)||ids.has(t.id))throw Error('Giao dịch khớp không hợp lệ.');
+      const validCumulative=ssi?(t.cumulative===null||Number.isSafeInteger(t.cumulative)&&t.cumulative>=0):
+        Number.isSafeInteger(t.cumulative)&&t.cumulative>=t.qty;
+      if(at<previous||new Date(at+7*3600000).toISOString().slice(0,10)!==data.day||numeric(t.price)===null||numeric(t.price)<=0||!Number.isSafeInteger(t.qty)||t.qty<=0||!validCumulative||!['BUY','SELL','UNSPECIFIED'].includes(t.side)||!/^[a-f0-9]{64}$/.test(t.id)||ids.has(t.id))throw Error('Giao dịch khớp không hợp lệ.');
       ids.add(t.id);previous=at;
     }return p;
   }
-  function bubblesAt(pack,start,stop,{seconds=1,minQty=0}={}){
+  function bubblesAt(pack,start,stop,{seconds=1,minQty=0,priceRange=null}={}){
     if(!pack||!pack.trades?.length)return [];
     if(![1,5,10].includes(seconds)||!Number.isFinite(minQty)||minQty<0)throw Error('Cấu hình bubbles không hợp lệ.');
     const trades=pack.trades,groups=new Map();let lo=0,hi=trades.length;
     while(lo<hi){const mid=(lo+hi)>>1;if(time(trades[mid].time)<start)lo=mid+1;else hi=mid;}
     for(let i=lo;i<trades.length;i++){const t=trades[i],at=time(t.time);if(at>stop)break;
+      if(priceRange&&(Number(t.price)<priceRange[0]||Number(t.price)>priceRange[1]))continue;
       const key=Math.floor(at/(seconds*1000))+'|'+Number(t.price)+'|'+t.side;
       let b=groups.get(key);if(!b){b={t:at,first:at,last:at,price:Number(t.price),qty:0,count:0,side:t.side};groups.set(key,b);}
       b.qty+=t.qty;b.count++;b.t=b.last=at;

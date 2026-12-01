@@ -84,6 +84,23 @@ test('trade package rejects cross-symbol/day, duplicate identity, bad quantities
   for(const mutate of [p=>p.symbol='FPT',p=>p.day='2026-11-10',p=>p.trades[0].qty=true,p=>p.trades[1].id=p.trades[0].id,p=>p.trades[1].time=p.trades[0].time.replace('01.100','00.100')]){const p=tradeData();mutate(p);assert.throws(()=>M.validateTrades(p,data()));}
   assert.deepEqual(M.bubblesAt(null,0,1),[]);assert.deepEqual(M.bubblesAt({trades:[]},0,1),[]);
 });
+
+test('historical SSI trades retain source quantity and only paint compatible prices before the cursor',()=>{
+  const d=data(),source=tradeData(d);
+  const trades=source.trades.map((t,i)=>({...t,cumulative:null,price:i===1?'21.05':t.price}));
+  const packet={format:'liquiditylab-ssi-daily-trades-v1',provider:'ssi',state:'AVAILABLE',symbol:d.symbol,day:d.day,
+    price_unit:'SSI_SOURCE_PRICE',volume_unit:'SSI_SOURCE_QUANTITY',unit_status:'UNVERIFIED_SSI_TRADE',
+    quality:{coverage:'CAPTURED_SSI_RECORDS_ONLY',segments:1,from_receive:d.frames[0].time,through_receive:d.frames.at(-1).time},
+    trades};
+  M.validateTrades(packet,d);
+  const start=M.time(d.frames[0].time);
+  const bubbles=M.bubblesAt(packet,start,start+1900,{priceRange:[20000,22000]});
+  assert.equal(bubbles.length,1);
+  assert.equal(bubbles[0].qty,trades[0].qty);
+  assert.throws(()=>M.validateTrades({...packet,volume_unit:'shares'},d));
+  assert.throws(()=>M.validateTrades({...packet,day:'2026-11-10'},d));
+  assert.equal(M.validateTrades({...packet,state:'NO_MATCH_RECORDS',trades:[]},d).trades.length,0);
+});
 for(const publicRead of [false,true])test('app loads history and evidence in '+(publicRead?'anonymous read-only mode':'owner mode'),async()=>{
   const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
   const elements=new Map(),raf=[],timers=new Map(),requests=[];let notes=[],saved=null,draws=0,analyzed=null,arcs=0,timerId=0,holdCapture=false,heldCapture=null;

@@ -84,6 +84,12 @@ jobs:
           SMOKE_SECONDS: ${{ inputs.seconds || '60' }}
           SSI_COLLECTION_DATE: ${{ inputs.collection_date || '' }}
         run: python -m scripts.github_ssi_realtime --mode "$MODE" --session "$SESSION" --seconds "$SMOKE_SECONDS"
+      - name: Archive matched trades across the SSI stock catalog
+        if: ${{ always() && (github.event_name == 'schedule' || inputs.mode == 'collect') }}
+        env:
+          LIQUIDITYLAB_STATE_KEY: ${{ secrets.LIQUIDITYLAB_STATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m scripts.publish_ssi_trade_history --collector-report report/github/ssi_realtime_result.json --publish
       - name: Write safe operational summary
         if: always()
         shell: python

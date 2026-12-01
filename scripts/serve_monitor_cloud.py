@@ -15,9 +15,10 @@ from config.settings import ROOT
 from scripts.serve_orderbook_monitor import MonitorServer,Handler,APPLICATION_VERSION,ASSETS
 from scripts.ssi_checkpoint import SSICheckpoints
 from src.data_pipeline.parquet_history import confined
+from src.data_pipeline.ssi_trade_history import SSITradeHistory
 from src.monitoring.ssi_market_replay import SSIMarketReplay
 from src.monitoring.web_relay import RelayLive,MAX_BODY
-from src.monitoring.web_archive import CloudRecovery,REPOSITORY
+from src.monitoring.web_archive import CloudRecovery,REPOSITORY,restore_seed
 from src.monitoring.web_reviews import PostgresReviews,UnconfiguredReviews
 
 
@@ -301,6 +302,8 @@ def main():
         server.recovery=CloudRecovery(root,key,os.getenv('MONITOR_SEED_TAG'),live=server.live,on_seed=server.restore_analyses,
             preferred_tags=json.loads(os.getenv('SSI_RECOVERY_TAGS_JSON','[]')),resource_lock=server.heavy)
         server.market_capture=SSIMarketReplay(root,SSICheckpoints(REPOSITORY,key,api=server.recovery.api))
+        server.ssi_trades=SSITradeHistory(root,discover=server.recovery.api.trade_history_tags,
+            restore=lambda path,tag:restore_seed(path,key,tag,api=server.recovery.api))
         server.recovery.start()
     print(json.dumps(dict(state='CLOUD_MONITOR_READY',origin=origin,ssi_keys_on_host=False)),flush=True)
     try:server.serve_forever()

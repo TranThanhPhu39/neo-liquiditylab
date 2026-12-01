@@ -19,6 +19,7 @@ from src.monitoring.spread import features, stamp
 from src.data_pipeline.dnse_history import DNSEHistory, day_bounds, utc_text
 from src.data_pipeline.parquet_history import ParquetHistory, confined
 from src.data_pipeline.parquet_replay import ReplayDocument
+from src.data_pipeline.ssi_trade_history import SSITradeHistory
 from src.monitoring.ssi_live import SSILive
 from src.monitoring.market import MarketHistory,MarketDocument,diagnostic
 from scripts.build_orderbook_monitor import build, serial
@@ -82,11 +83,13 @@ class MonitorServer(ThreadingHTTPServer):
         self.csrf = secrets.token_urlsafe(32)
         self.live = SSILive(self.root)
         self.market = MarketHistory(self.root)
+        self.ssi_trades = SSITradeHistory(self.root)
         super().__init__((bind_host, port), handler_class or Handler)
 
     def server_close(self):
         self.live.close()
         super().server_close()
+        self.ssi_trades.close()
 
     def base_index(self):
         data = json.loads((self.data / 'index.json').read_text(encoding='utf-8'))
@@ -150,18 +153,20 @@ class MonitorServer(ThreadingHTTPServer):
     def trades(self,dataset_id):
         entry=next((e for e in self.index() if e['dataset_id']==dataset_id),None)
         if not entry:raise ValueError('UNKNOWN_DATASET')
-        if entry.get('market_observation'):return dict(state='NOT_COLLECTED',symbol=entry['symbol'],day=entry['day'],trades=[])
-        store=DNSEHistory(self.root/'data/processed/dnse/normalized.db')
-        if isinstance(store,ParquetHistory):
-            result=store.trades(entry['symbol'],entry['day'])
-            if result is not None:return result
-        path=self.root/'data/exports/orderbook-trades'/f'dnse-{entry["symbol"].lower()}-{entry["day"]}.json'
-        if not path.exists():return dict(state='NOT_COLLECTED',symbol=entry['symbol'],day=entry['day'],trades=[])
-        if path.is_symlink() or path.stat().st_size>80_000_000:raise ValueError('INVALID_TRADE_FILE')
-        result=json.loads(path.read_text(encoding='utf-8'))
-        if result.get('symbol')!=entry['symbol'] or result.get('day')!=entry['day'] or result.get('format')!='liquiditylab-market-trades-v1':
-            raise ValueError('TRADE_IDENTITY_MISMATCH')
-        return result
+        if not entry.get('market_observation'):
+            store=DNSEHistory(self.root/'data/processed/dnse/normalized.db')
+            if isinstance(store,ParquetHistory):
+                result=store.trades(entry['symbol'],entry['day'])
+                if result is not None:return result
+            path=self.root/'data/exports/orderbook-trades'/f'dnse-{entry["symbol"].lower()}-{entry["day"]}.json'
+            if path.exists():
+                if path.is_symlink() or path.stat().st_size>80_000_000:raise ValueError('INVALID_TRADE_FILE')
+                result=json.loads(path.read_text(encoding='utf-8'))
+                if result.get('symbol')!=entry['symbol'] or result.get('day')!=entry['day'] or result.get('format')!='liquiditylab-market-trades-v1':
+                    raise ValueError('TRADE_IDENTITY_MISMATCH')
+                return result
+        result=self.ssi_trades.read(entry['symbol'],entry['day'])
+        return result if result is not None else dict(state='NOT_COLLECTED',symbol=entry['symbol'],day=entry['day'],trades=[])
 
     @staticmethod
     def library_rows(summaries, notes):

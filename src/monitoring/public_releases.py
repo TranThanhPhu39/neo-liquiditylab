@@ -25,16 +25,29 @@ class PublicReleases(GitHubAPI):
             raise ValueError('PUBLIC_RELEASE_RESPONSE_LIMIT')
         return data
 
-    def market_tags(self, day):
+    def market_tags(self, day, *, all_segments=False):
+        return self.day_tags(day, 'ssi-market-', pages=6 if all_segments else 1)
+
+    def trade_history_tags(self, day):
+        return self.day_tags(day, 'monitor-web-seed-ssi-trades-')
+
+    def day_tags(self, day, prefix, *, pages=1):
         if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
             raise ValueError('PUBLIC_RELEASE_DAY_INVALID')
         # The global Atom feed holds only the newest releases of all kinds.
-        # Search by the SSI day so that older segments remain discoverable.
-        query = quote('ssi-market-' + day, safe='')
-        document = self.download(self.public + '/releases?q=' + query + '&expanded=true', 2_000_000)
-        prefix = re.escape(('/' + self.repository + '/releases/tag/').encode())
-        pattern = rb'href="' + prefix + rb'(ssi-market-' + day.encode() + rb'-[a-z0-9-]{10,130})"'
-        return sorted({tag.decode('ascii') for tag in re.findall(pattern, document)})
+        query = prefix + day
+        url = self.public + '/releases?q=' + quote(query, safe='') + '&expanded=true'
+        anchor = re.escape(('/' + self.repository + '/releases/tag/').encode())
+        pattern = rb'href="' + anchor + rb'(' + re.escape(query.encode()) + rb'-[a-z0-9-]{10,130})"'
+        tags = set()
+        for page in range(1,pages+1):
+            document = self.download(url if page==1 else url+'&page='+str(page), 2_000_000)
+            found = {tag.decode('ascii') for tag in re.findall(pattern, document)}
+            if not found-tags:break
+            tags.update(found)
+        else:
+            if pages>1:raise ValueError('PUBLIC_MARKET_RELEASE_PAGE_LIMIT')
+        return sorted(tags)
 
     def request(self, method, path, payload=None, **kwargs):
         if method != 'GET' or payload is not None or kwargs:

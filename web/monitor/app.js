@@ -411,9 +411,31 @@
   function quality(box){if(!data)return;if(isCapture())return captureQuality(box);const f=data.frames[index],q=M.qualityAt(data,index);box.replaceChildren();detail(box,'Nguồn dữ liệu','DNSE · Lịch sử sổ lệnh');if(relative())detail(box,'Đầu vào phân tích tỷ lệ',fmt(q.relativeEligible)+' / '+fmt(q.observations));detail(box,'Thời gian nguồn',local(f.time));detail(box,'Tải về thực tế',local(f.received_at));detail(box,'Quan sát / đủ đầu vào',fmt(q.observations)+' / '+fmt(q.eligible));detail(box,'Khoảng ngắt cùng phiên',fmt(q.gaps));detail(box,'Độ đầy đủ upstream','Chưa chứng nhận · không có provider sequence');
     const detectors=f.features.detectors||{spread:{state:f.features.detector_state,reason:f.features.reason}};for(const [k,v] of Object.entries(detectors))detail(box,({spread:'D1 spread',depth_bid:'D2 depth mua',depth_ask:'D2 depth bán',imbalance:'D3 imbalance'})[k],(states[v.state]||v.state)+(v.reason?' · '+(reasons[v.reason]||v.reason):''));
   }
-  function paint(){if(!data)return;if(isCapture())return paintCapture();const g=M.geometry(data,index,Number($('window').value)||900,side),bubbles=$('showBubbles').checked?M.bubblesAt(tradePack,g.start,g.stop,{seconds:Number($('bubbleGroup').value)||1,minQty:Number($('bubbleMin').value)||0}):[];
+  function paint(){
+    if(!data)return;
+    if(isCapture())return paintCapture();
+    const g=M.geometry(data,index,Number($('window').value)||900,side),ssi=tradePack?.provider==='ssi';
+    // Preserve prices as stored. A visibly different source scale is not
+    // converted or allowed to expand the historical heatmap axis.
+    let minimum=Infinity,maximum=0;
+    if(ssi)for(const f of g.frames){
+      for(const price of [M.numeric(f.bids[0]?.[0]),M.numeric(f.asks[0]?.[0])]){
+        if(price>0){minimum=Math.min(minimum,price);maximum=Math.max(maximum,price);}
+      }
+    }
+    const priceRange=maximum?[minimum*.5,maximum*2]:null;
+    const bubbles=$('showBubbles').checked&&(!ssi||priceRange)?M.bubblesAt(tradePack,g.start,g.stop,{
+      seconds:Number($('bubbleGroup').value)||1,minQty:Number($('bubbleMin').value)||0,priceRange
+    }):[];
     const neutral=tradePack?.unit_status!=='EMPIRICALLY_VERIFIED_FOR_ACB_TRADES';chartLayout=MonitorHeatmap.draw($('heatmap'),g,Number($('scale').value)||250000,bubbles,Number($('bubbleScale').value)||10000,neutral);MonitorHeatmap.timeline($('timeline'),data,index,eventsAt(data,index));
     if(tradeLoading){$('bubbleStatus').textContent='Đang đọc dữ liệu khớp…';$('bubbleFirst').disabled=true;return;}
+    if(ssi){
+      const quality=tradePack.quality;
+      const interval=clock(quality.from_receive).slice(0,8)+'–'+clock(quality.through_receive).slice(0,8);
+      $('bubbleStatus').textContent=`SSI · Đã lưu ${fmt(tradePack.trades.length)} bản tin khớp trong khoảng ${interval} · ${fmt(bubbles.length)} bubbles trong cửa sổ · Lượng theo đơn vị nguồn.`;
+      $('bubbleFirst').disabled=!tradePack.trades.length;
+      return;
+    }
     const status=$('bubbleStatus');status.textContent=tradeError?'Không tải được bubbles: '+tradeError:!tradePack||tradePack.state==='NOT_COLLECTED'?'Chưa có tập giao dịch đã tải. Không suy ra khối lượng khớp bằng 0.':!$('showBubbles').checked?'Đã ẩn volume bubbles.':`${fmt(bubbles.length)} bubbles · ${fmt(bubbles.reduce((n,b)=>n+b.qty,0))} CP trong cửa sổ sau lọc · chỉ đến con trỏ. `+(bubbles.length?'':'Phát lại hoặc tua đến cuối phiên để xem. ')+(neutral?'Màu xám: đơn vị chưa xác minh đầy đủ; hệ số schema giá ×1.000, lượng ×10. ':'')+(tradePack.quality.volume_reconciliation==='RECONCILED_TO_LAST_REPORTED_CUMULATIVE'?'Đối soát cả bộ: khớp bộ đếm lũy kế.':'Đối soát cả bộ chưa khớp; dữ liệu có thể thiếu hoặc không cộng được.');
     $('bubbleFirst').disabled=!tradePack?.trades.length;
   }
@@ -724,7 +746,10 @@
   $('timeline').addEventListener('click',e=>{if(!data)return;const rect=$('timeline').getBoundingClientRect(),fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-12)/(rect.width-24))),a=M.time(data.frames[0].time),b=M.time(data.frames.at(-1).time);stop();setIndex(M.indexAt(data,a+fraction*(b-a)));});
   $('heatmap').addEventListener('mousemove',e=>{if(!data)return;const rect=$('heatmap').getBoundingClientRect();$('hover').hidden=false;
     const hit=chartLayout?.hits.filter(h=>Math.hypot(e.clientX-rect.left-h.x,e.clientY-rect.top-h.y)<=h.radius+3).sort((a,b)=>a.radius-b.radius)[0];
-    if(hit){const b=hit.bubble;$('hover').textContent=`KHỚP LỆNH · ${b.side==='BUY'?'Mua chủ động':b.side==='SELL'?'Bán chủ động':'Chưa rõ phía'} (phân loại của nguồn)\nGiá ${fmt(b.price,bookPriceDigits())} ${isCapture()&&data.price_unit!=='VND'?'theo nguồn':'VND'} · ${fmt(b.qty)} ${isCapture()&&data.volume_unit!=='shares'?'đơn vị nguồn':'CP'}\n${fmt(b.count)} giao dịch · ${clock(new Date(b.first).toISOString())} – ${clock(new Date(b.last).toISOString())}`;return;}
+    if(hit){
+      const b=hit.bubble,rawSSI=!isCapture()&&tradePack?.provider==='ssi';
+      $('hover').textContent=`KHỚP LỆNH · ${b.side==='BUY'?'Mua chủ động':b.side==='SELL'?'Bán chủ động':'Chưa rõ phía'} (phân loại của nguồn)\nGiá ${fmt(b.price,bookPriceDigits())} ${rawSSI||isCapture()&&data.price_unit!=='VND'?'theo nguồn':'VND'} · ${fmt(b.qty)} ${rawSSI||isCapture()&&data.volume_unit!=='shares'?'đơn vị nguồn':'CP'}\n${fmt(b.count)} giao dịch · ${clock(new Date(b.first).toISOString())} – ${clock(new Date(b.last).toISOString())}`;return;
+    }
     const g=M.windowAt(data,index,Number($('window').value)),fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-65)/(rect.width-77))),target=g.start+fraction*(g.stop-g.start),f=data.frames[Math.min(index,M.indexAt(data,target))],age=(target-M.time(f.time))/1000;$('hover').textContent=age<0||age>data.config.max_observation_gap_seconds?'Chưa có quan sát gần. Không suy ra lượng bằng 0.':`${clock(f.time)}\nBid1 ${fmt(f.bids[0]?.[0],3)} · ${fmt(f.bids[0]?.[1])}\nAsk1 ${fmt(f.asks[0]?.[0],3)} · ${fmt(f.asks[0]?.[1])}\nSpread ${fmt(f.features.spread_bps,2)} bps`;});$('heatmap').addEventListener('mouseleave',()=>{$('hover').hidden=true;});
   new ResizeObserver(paint).observe($('heatmap').parentElement);requestAnimationFrame(tick);
   let bootRetries=0;
