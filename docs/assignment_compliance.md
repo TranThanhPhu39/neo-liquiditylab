@@ -1,28 +1,28 @@
-# Đối chiếu yêu cầu đồ án — cập nhật 03/11/2026
+# Đối chiếu đồ án cuối kỳ
 
-Nguồn chính là **DNSE OpenAPI**; kế hoạch tích hợp NEO VPBankS đã dừng. [Quyết định nguồn](data_source_decision.md) phân biệt thiết kế hiện tại với điều kiện NEO trong đề gốc. Người thực hiện đã xác nhận việc dùng DNSE được thống nhất ngày 03/11; nghiệm thu theo phạm vi DNSE đã điều chỉnh.
+Đối chiếu ngày **01/12/2026** theo đề đồ án cá nhân của học phần **Gói phần mềm ứng dụng cho tài chính 1**, mã lớp **261BFF401101 và 261BFF401102**. Kết quả kiểm tra áp dụng cho dashboard LiquidityLab đang công khai trên Render.
 
-| Yêu cầu | Hiện trạng | Bằng chứng / còn thiếu |
+## Giao diện theo mục 6 của đề
+
+| Tiêu chí | Đánh giá | Bằng chứng hoặc điểm còn thiếu |
 | --- | --- | --- |
-| Vấn đề đầu tư thực tế | Đã triển khai | Quy mô lệnh so ba mức giá, chi phí quét sổ, thanh khoản danh mục giả định. |
-| API là nguồn cốt lõi | DNSE là nguồn chính | REST thật, dữ liệu trong Dashboard/A1/B5 theo phạm vi xác minh. DNSE thay điều kiện nguồn NEO theo xác nhận của người thực hiện. |
-| Stream lưu hoặc hai nhóm endpoint liên quan | Có REST và probe WS với mẫu lưu cục bộ | Danh mục/lịch sử quotes và probe WS G1 phục vụ bài toán; đã lưu tám mẫu WS theo allowlist trên máy, chưa thu stream dài phiên/toàn thị trường. |
-| Ít nhất ba trường tài chính | Có | Giá/lượng bid và ask ba mức, thời gian nguồn; không bịa last/ref khi quotes không cung cấp. |
-| Thu–chuẩn hóa–lưu–xử lý | Đã chạy với DNSE | 4.367.925 vị trí raw từ năm kho → 3.746.982 snapshot duy nhất, giữ lineage/raw. Kho sáng 29/10 trùng phạm vi kho cả ngày. |
-| Logic tài chính kiểm chứng | Có trong phạm vi nêu rõ | A1/B5, Decimal, partial coverage, phí/thuế giả định, danh mục nhập tay; DNSE hiện mở cho ACB đủ điều kiện. |
-| Phần mềm tương tác | Có | Streamlit ba màn hình, Replay, bộ lọc nguồn/ngày/mã/thời điểm. |
-| Ít nhất ba KPI / hai dạng chart / trạng thái / giải thích | Có trên MVP | Depth, spread, OBI, coverage, VWAP/cost; biểu đồ đường/cột, cảnh báo. Cần kiểm tra trực quan và ảnh demo. |
-| Nhiều ngày cho phân tích thời gian | Bốn ngày DNSE | 28, 29, 30/10 và 02/11. Chưa đạt mốc ít nhất năm ngày đề khuyến nghị; mục tiêu tốt hơn là mười ngày trở lên. |
-| Múi giờ Việt Nam | Có | UTC aware, ngày/giờ nguồn và UI giờ Việt Nam; thời điểm nhận giữ riêng. |
-| Missing/duplicate/type/late/disconnect | Có cơ chế REST/offline | Phân trang, checkpoint, validation, gộp trùng với lineage, giữ bản ghi trễ, dừng lỗi và Replay; chưa nghiệm thu live stream. |
-| Không tự giao dịch thật | Có | Client chỉ cho route thị trường đọc; simulated holdings. |
-| Bảo mật | Có cơ chế MVP | Env/Secrets, lọc log, dữ liệu riêng không đưa lên source public; chưa audit production. |
-| Tests và bằng chứng | 197 tests ở lần hồi quy gần nhất | Audit 02/11 đạt; 80 kiểm tra thực hiện lệnh/40 snapshot đủ điều kiện; AppTest ba màn hình ngày mới đạt. |
-| Tài liệu/báo cáo | Đã có, đang hoàn thiện | Tài liệu DNSE, báo cáo ngày; phân tích hiện dùng 28–29/10. Cần nghiên cứu nhiều ngày, báo cáo cuối, demo và slide. |
+| Tên sản phẩm, mục tiêu và nhóm người dùng | Một phần | Trang giới thiệu có tên LiquidityLab và nêu mục tiêu kiểm tra thanh khoản. Nhóm nhà đầu tư cổ phiếu và người học tài chính đã ghi trong README, chưa có câu chỉ rõ trên trang giới thiệu. |
+| Thời điểm dữ liệu mới nhất và trạng thái kết nối | Có, còn điểm cần làm rõ | Thanh trạng thái phân biệt Lịch sử và bản thu. Theo dõi có giờ nguồn/giờ nhận. Ô giờ trong replay là giờ của con trỏ đang xem. Một nhãn cố định cho mốc nhận mới nhất sẽ giúp phân biệt hai mốc trên cùng màn hình. |
+| Tối thiểu ba chỉ số tổng hợp | Đạt | Có spread theo bps, độ sâu chờ mua, độ sâu chờ bán và số sự kiện. Thử ACB ngày 30/11 lúc khoảng 10:26 cho 25,61 bps, 410.800 CP chờ mua, 404.900 CP chờ bán và 11 sự kiện đến con trỏ. |
+| Tối thiểu hai dạng trực quan hóa | Đạt | Heatmap sổ lệnh theo giá và thời gian, timeline sự kiện theo thời gian. Bubbles bổ sung giao dịch khớp khi có bản tin. |
+| Lọc hoặc chọn dữ liệu | Đạt | Chọn chế độ, ngày, mã, giờ, phía mua/bán và cửa sổ heatmap. Thư viện hỗ trợ lọc ngày, mã và loại sự kiện. |
+| Khu vực phân tích hoặc giải thích | Đạt | Tìm các đợt spread mở rộng, depth giảm và mất cân bằng khi đủ đầu vào. Mở bằng chứng tại thời điểm phát hiện. |
+| Phương pháp và giới hạn | Đạt | Nút **Cách đọc & giới hạn**, mục **Quy tắc & ngưỡng**, điều kiện chất lượng và hướng dẫn sử dụng. |
+| Trạng thái thiếu dữ liệu, kết nối và lỗi | Đạt tiêu chí hiển thị | Trình duyệt hiện hướng dẫn khi để trống mã. Web có thông báo chờ khi khôi phục hoặc xử lý truy vấn và kiểm thử hồi quy cho lỗi tạm thời. Việc có thông báo không chứng nhận uptime hoặc dữ liệu đầy phiên. |
 
-Audit hiện tại: 0 cách ly, SQLite integrity ok, 0 lỗi khóa ngoại. Đây là kiểm tra nhất quán dữ liệu/số học, không chứng nhận upstream đầy đủ hoặc khớp lệnh thực tế. ACB có bằng chứng đơn vị thực nghiệm; các mã khác giữ ASSUMED_SHARED_SCHEMA, chưa mở A1/B5 mặc định.
+Đã xem trực tiếp ở desktop **1440 × 1000** và mobile **390 × 844**. Heatmap và nút phát lại nằm trong cùng khung phân tích ở kích thước desktop đã kiểm tra. Mobile không tràn ngang ở kích thước trên, với phần số liệu và bằng chứng sắp theo chiều dọc.
 
-Tự chạy: task Windows Disabled, GitHub LIQUIDITYLAB_WORKER_ENABLED=false theo kiểm tra 03/11. DNSE sau phiên đang chạy thủ công trên máy. Xem [chốt ngày](../report/dnse_day_completion_2026-11-02.md), [nhật ký tests](../report/test_results.md).
+Ví dụ có giao dịch khớp đã kiểm tra là **VHM ngày 30/11**. Ở mốc **10:26** chưa có bản tin khớp trong kho cho đoạn đang xem. Nút **Tới giao dịch đầu** tua tới **14:08:50**. Khoảng **14:15** hiển thị **158 bubbles** trong cửa sổ 15 phút. [Mở dashboard](https://neo-liquiditylab-monitor.onrender.com/dashboard).
 
+## Điều kiện bắt buộc ngoài giao diện
 
+- **Nguồn cốt lõi chưa đạt theo nguyên văn đề.** Mục 2 và mục 4 yêu cầu NEO API của VPBankS làm nguồn dữ liệu hoặc hạ tầng chính, với ít nhất một luồng WebSocket lưu dữ liệu hoặc hai nhóm API liên quan. Bản đang vận hành thu mới bằng SSI FastConnect và giữ lịch sử nguồn cũ. Luồng SSI không phải bằng chứng đã tích hợp NEO. Chưa có bằng chứng trong lần rà soát này rằng giảng viên đã chấp thuận ngoại lệ cho nguồn SSI.
+- **Ứng dụng tương tác và lớp logic tài chính đã có.** Web công khai chạy replay, chỉ số và bằng chứng phân tích. Ngưỡng D1/D2/D3 vẫn thử nghiệm. Số sự kiện quan sát được không phải thước đo độ chính xác hoặc lợi nhuận.
+- **Tái lập và kiểm thử.** README có quy trình cài đặt, demo giả lập, cách chạy dashboard từ gói replay và cách vận hành nguồn SSI. Các gói thị trường được quản lý ngoài Git. Bản clone mới tự chạy được demo giả lập, còn replay thật cần mở dashboard công khai hoặc có gói dữ liệu hợp lệ. [README](../README.md).
 
+Theo thang điểm mục 11, đề quy định trần **50/100** khi NEO API không phải thành phần cốt lõi. Kết quả đối chiếu giao diện không thay đổi điều kiện này.
