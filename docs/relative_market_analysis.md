@@ -25,7 +25,7 @@ Mở dashboard, chọn ngày → tìm mã → Mở mã. Với mã ngoài phạm 
 - Số sự kiện tại con trỏ được hiển thị; sự kiện tương lai vẫn bị ẩn.
 - Chọn sự kiện để xem ngưỡng, tỷ lệ và book trước/sau. Giá/lượng quy đổi chưa xác minh phải đọc cùng cảnh báo.
 - D3 ghi rõ lý do khóa. Chỉnh cấu hình cho mã toàn thị trường vẫn khóa; không tạo một phiên phân tích tuyệt đối bằng cách đổi tham số.
-- Thư viện lưu các sự kiện tương đối đã có nhận xét; không tự chạy quét toàn bộ 1.500 mã ở mỗi lần mở thư viện.
+- **Rà soát & ghi chú** liệt kê toàn bộ mã trong danh mục đã lưu. Chọn mã và ngày để mở các sự kiện tương đối của cả phiên. Hệ thống tính đúng bộ dữ liệu được chọn. Bảng phân biệt ngày chưa có sổ lệnh, dữ liệu chưa đủ đầu vào và phiên đã phân tích nhưng không phát hiện sự kiện.
 
 Backend tạo ID phân tích mới gắn phiên bản chế độ tương đối, giữ `source_dataset_id` để truy vết. Không sửa raw hoặc Parquet gốc, không đổi `unit_verification_status`. Trường `features.eligible` vẫn false; `relative_eligible` chỉ dành cho D1/D2.
 

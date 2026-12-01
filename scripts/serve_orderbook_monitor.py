@@ -1,5 +1,6 @@
 """Loopback-only event replay app. Serves an asset allowlist, never the workspace."""
 import argparse
+from collections import Counter
 import csv
 import gzip
 from contextlib import closing,nullcontext
@@ -162,17 +163,49 @@ class MonitorServer(ThreadingHTTPServer):
             raise ValueError('TRADE_IDENTITY_MISMATCH')
         return result
 
-    def library(self,include_reviews=True):
-        notes=self.reviews.all() if include_reviews else [];latest={(r['dataset_id'],r['event_id']):r for r in notes}
+    @staticmethod
+    def library_rows(summaries, notes):
+        latest={(r['dataset_id'],r['event_id']):r for r in notes}
+        counts=Counter((r['dataset_id'],r['event_id']) for r in notes)
         rows=[]
-        for entry in self.index():
-            if entry.get('market_observation') and not any(r['dataset_id']==entry['dataset_id'] for r in notes):continue
-            for e in self.summary(entry['dataset_id'])['events']:
-                review=latest.get((entry['dataset_id'],e['id']))
+        for entry,summary in summaries:
+            for e in summary['events']:
+                key=(entry['dataset_id'],e['id'])
                 rows.append(dict(dataset_id=entry['dataset_id'],day=entry['day'],symbol=entry['symbol'],
-                    archived=entry.get('archived',False),event=e,review=review,
-                    reviews=sum(r['dataset_id']==entry['dataset_id'] and r['event_id']==e['id'] for r in notes)))
+                    archived=entry.get('archived',False),event=e,review=latest.get(key),reviews=counts[key]))
         return sorted(rows,key=lambda r:r['event']['detected_at'],reverse=True)
+
+    def library(self,include_reviews=True):
+        notes=self.reviews.all() if include_reviews else []
+        reviewed={r['dataset_id'] for r in notes}
+        entries=(e for e in self.index() if not e.get('market_observation') or e['dataset_id'] in reviewed)
+        return self.library_rows(((e,self.summary(e['dataset_id'])) for e in entries),notes)
+
+    def library_dataset(self,dataset_id,*,include_reviews=True,include_archived=False):
+        entries=self.index()
+        entry=next((e for e in entries if e['dataset_id']==dataset_id),None)
+        if entry is None:raise ValueError('UNKNOWN_DATASET')
+        scoped=[entry]
+        if include_archived:
+            scoped.extend(e for e in entries if e['dataset_id']!=dataset_id and e.get('archived')
+                          and (e['symbol'],e['day'])==(entry['symbol'],entry['day']))
+        summaries=[]
+        notes=[]
+        state='NO_OBSERVATIONS'
+        for item in scoped:
+            if item.get('market_observation') and not item['observations']:continue
+            summary=self.summary(item['dataset_id'])
+            summaries.append((item,summary))
+            if include_reviews:notes.extend(self.reviews.read(item['dataset_id']))
+            if item is entry:
+                quality=summary.get('quality',{})
+                state='ANALYZED'
+                if quality.get('relative_analysis_status')=='RESOURCE_LIMIT_OBSERVATION_FALLBACK':
+                    state='OBSERVATION_ONLY'
+                elif quality.get('relative_eligible_observations')==0:
+                    state='INSUFFICIENT_INPUT'
+        return dict(dataset_id=dataset_id,day=entry['day'],symbol=entry['symbol'],
+                    observations=entry.get('observations',0),state=state,rows=self.library_rows(summaries,notes))
 
     def watchlist(self,day,cutoff,symbols=None):
         entries=[e for e in self.index() if e['day']==day and not e.get('archived')]
@@ -345,7 +378,11 @@ class Handler(BaseHTTPRequestHandler):
                 from src.monitoring.breakout_store import research
                 return self.send_json(research(self.server,dataset_id,params.get('cutoff',[''])[0],
                     params.get('reference_price',[None])[0],params.get('reference_day',[None])[0]))
-            if route.path=='/api/library':return self.send_json(self.server.library(include_reviews=False) if self.read_only() else self.server.library())
+            if route.path=='/api/library':
+                if dataset_id:
+                    return self.send_json(self.server.library_dataset(dataset_id,include_reviews=not self.read_only(),
+                        include_archived=params.get('include_archived')==['1']))
+                return self.send_json(self.server.library(include_reviews=not self.read_only()))
             if route.path=='/api/watchlist':
                 return self.send_json(self.server.watchlist(params.get('day',[''])[0],params.get('cutoff',[''])[0],
                     params['symbols'][0].split(',') if 'symbols' in params else None))

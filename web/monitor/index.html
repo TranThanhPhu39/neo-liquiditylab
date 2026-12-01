@@ -47,7 +47,7 @@
   </section>
   <div id="error" role="alert" hidden></div>
   <div id="serverNotice" class="context" role="status" aria-live="polite" hidden></div>
-  <div class="context data-context"><span class="context-dot"></span><span id="provenance">Đang đọc bộ dữ liệu…</span><button id="openConfig" class="link-button">Quy tắc & ngưỡng ↗</button></div>
+  <div id="dataContext" class="context data-context"><span class="context-dot"></span><span id="provenance">Đang đọc bộ dữ liệu…</span><button id="openConfig" class="link-button">Quy tắc & ngưỡng ↗</button></div>
   <div id="unitWarning" class="warning" hidden></div>
 
   <section id="watchScreen" class="screen" hidden>
@@ -117,10 +117,23 @@
   </section>
 
   <section id="reviewScreen" class="screen" hidden>
-    <div class="context"><span class="context-dot"></span>Thư viện hồi tố cả phiên. Các hàng có thể nằm sau con trỏ replay; mở một hàng để tua đến thời điểm phát hiện.<button id="refreshLibrary" class="link-button">Tải lại ↻</button></div>
-    <section class="panel"><div class="panel-heading"><h2>Thư viện sự kiện & nhận xét</h2><div><a id="exportCSV" class="outline">CSV ngày đang mở</a> <a id="exportJSON" class="outline">JSON ngày đang mở</a></div></div>
-      <div id="libraryFilters" class="library-filters"><label>Mã<select id="librarySymbol"><option value="all">Tất cả</option><option>ACB</option><option>FPT</option><option>HPG</option></select></label><label>Ngày<select id="libraryDay"><option value="all">Tất cả</option></select></label><label>Loại<select id="libraryType"><option value="all">Tất cả</option><option value="SPREAD_WIDENING">Spread</option><option value="DEPTH_DROP">Depth</option><option value="IMBALANCE_PERSISTENCE">Imbalance</option></select></label><label>Rà soát<select id="libraryVerdict"><option value="all">Tất cả</option><option value="unreviewed">Chưa rà soát</option><option value="useful">Hữu ích</option><option value="not_useful">Không hữu ích</option><option value="data_issue">Lỗi dữ liệu</option><option value="uncertain">Chưa đủ thông tin</option></select></label><label>Tìm ghi chú / mã sự kiện<input id="librarySearch" type="search" maxlength="100" placeholder="Tìm trong hồ sơ…"></label></div>
-      <label id="archiveToggle" class="archive-check"><input id="includeArchived" type="checkbox">Hiện cả phiên bản cũ (giữ nguyên nhận xét đã lưu)</label><p id="libraryStatus" class="subtle"></p><div id="libraryTable" class="table-scroll"></div>
+    <div class="context"><span class="context-dot"></span><span id="libraryHint">Chọn mã và ngày để xem sự kiện cả phiên.</span><button id="refreshLibrary" class="link-button" type="button">Tải lại ↻</button></div>
+    <section class="panel">
+      <div class="panel-heading"><h2>Thư viện sự kiện & nhận xét</h2><div class="library-actions"><a id="exportCSV" class="outline" hidden>CSV</a><a id="exportJSON" class="outline" hidden>JSON</a></div></div>
+      <div id="libraryScope" class="library-filters">
+        <label>Mã<input id="librarySymbol" type="search" maxlength="12" placeholder="Tìm mã, ví dụ VHM" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+        <label>Ngày<select id="libraryDay"><option value="all">Mọi ngày</option></select></label>
+        <div class="library-actions"><button id="libraryApply" class="outline" type="button">Xem sự kiện</button><button id="libraryCurrent" class="outline" type="button" hidden></button><button id="libraryBack" class="outline" type="button" hidden>Tất cả mã</button><button id="librarySaved" class="outline" type="button" hidden>Đã ghi chú</button></div>
+      </div>
+      <div id="libraryFilters" class="library-filters" hidden>
+        <label>Loại<select id="libraryType"><option value="all">Tất cả</option><option value="SPREAD_WIDENING">Spread</option><option value="DEPTH_DROP">Depth</option><option value="IMBALANCE_PERSISTENCE">Imbalance</option></select></label>
+        <label>Rà soát<select id="libraryVerdict"><option value="all">Tất cả</option><option value="unreviewed">Chưa rà soát</option><option value="useful">Hữu ích</option><option value="not_useful">Không hữu ích</option><option value="data_issue">Lỗi dữ liệu</option><option value="uncertain">Chưa đủ thông tin</option></select></label>
+        <label>Tìm ghi chú / mã sự kiện<input id="librarySearch" type="search" maxlength="100" placeholder="Tìm trong hồ sơ…"></label>
+      </div>
+      <label id="archiveToggle" class="archive-check" hidden><input id="includeArchived" type="checkbox">Hiện cả phiên bản cũ (giữ nguyên nhận xét đã lưu)</label>
+      <p id="libraryStatus" class="subtle" role="status"></p>
+      <div id="libraryPager" class="market-pager" hidden><button id="libraryPrev" class="outline" type="button">← Trước</button><span id="libraryPageLabel" class="subtle"></span><button id="libraryNext" class="outline" type="button">Sau →</button></div>
+      <div id="libraryTable" class="table-scroll"></div>
     </section>
   </section>
   <footer><span>LiquidityLab · Theo dõi & rà soát thanh khoản</span><span>Ngưỡng thử nghiệm · Không đặt lệnh giao dịch</span></footer>

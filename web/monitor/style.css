@@ -104,6 +104,10 @@ main { margin-left: var(--sidebar-width); padding: 0 clamp(12px, 2vw, 30px) 24px
 .watch-clock { flex-wrap: wrap; }
 #refreshWatch { font-weight: 650; white-space: nowrap; }
 .watch-clock .watch-refresh-status { flex-basis: 100%; margin: 0; }
+#libraryScope { align-items: end; }
+#libraryScope label { flex: 0 1 165px; }
+.library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.data-context[hidden] + #unitWarning { display: none; }
 @media (max-width: 420px) {
   .day-fields #dayInput { width: 100%; min-width: 0; }
   .day-fields #dayInput:not([hidden]) + select { width: 31px; flex: 0 0 31px; }

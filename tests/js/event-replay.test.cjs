@@ -103,9 +103,11 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
   const d=data();for(const f of d.frames)f.units='EMPIRICALLY_VERIFIED';
   const fpt=structuredClone(d);fpt.symbol='FPT';fpt.dataset_id='f'.repeat(64);fpt.event_patches=[];
   for(const f of fpt.frames){f.units='ASSUMED_SHARED_SCHEMA';f.features.eligible=false;f.features.reason='UNVERIFIED_UNITS';f.features.detector_state='INHIBITED';}
-  const packs=new Map([[d.dataset_id,d],[fpt.dataset_id,fpt]]);
+  const vhm=structuredClone(d);vhm.symbol='VHM';vhm.dataset_id='1'.repeat(64);
+  const packs=new Map([[d.dataset_id,d],[fpt.dataset_id,fpt],[vhm.dataset_id,vhm]]);
   const entry=p=>({dataset_id:p.dataset_id,symbol:p.symbol,day:p.day,observations:p.frames.length,event_counts:{SPREAD_WIDENING:p.event_patches.length?1:0},quality:{unit_counts:{[p.frames[0].units]:p.frames.length}}});
-  let catalog=[entry(d),entry(fpt)];
+  let catalog=[entry(d),entry(fpt),{...entry(vhm),market_observation:true},
+    {symbol:'EMG',day:d.day,dataset_id:'2'.repeat(64),exchange:'UPCOM',observations:0,market_observation:true}];
   const context=vm.createContext({document:{getElementById:get,createElement:()=>new Element(),querySelectorAll:q=>q==='[data-page]'?nav:[]},window:{devicePixelRatio:1},ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>raf.push(fn),performance:{now:()=>0},Intl,Date,console,URLSearchParams,
     setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
     fetch:async(url,options={})=>{let result;
@@ -129,6 +131,12 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
       else if(url.startsWith('/api/trades?'))result=tradeData(packs.get(url.split('=')[1]));
       else if(url.startsWith('/api/dataset?'))result=packs.get(url.split('=')[1]);
       else if(url.startsWith('/api/watchlist?'))result=[{symbol:'ACB',bid:'21000',ask:'21050',time:d.frames[0].time,status:'VERIFIED',dataset_id:d.dataset_id,features:{bid_depth:100,ask_depth:900}}];
+      else if(url.startsWith('/api/library?')){
+        const id=new URLSearchParams(url.split('?')[1]).get('dataset_id');
+        const e=catalog.find(e=>e.dataset_id===id);
+        const event=packs.get(id)?.event_patches.at(-1)?.event;
+        result={...e,state:e.observations?'ANALYZED':'NO_OBSERVATIONS',rows:event?[{...e,event,review:null}]:[]};
+      }
       else if(url==='/api/library')result=[{...entry(d),event:d.event_patches[1].event,review:notes.at(-1),archived:catalog.find(e=>e.dataset_id===d.dataset_id).archived}];
       else if(url==='/api/analyze'){analyzed=JSON.parse(options.body);const p=structuredClone(d);p.dataset_id='c'.repeat(64);packs.set(p.dataset_id,p);catalog=[{...entry(d),archived:true},entry(p),entry(fpt)];result=entry(p);}
       else if(options.method==='POST'){saved=JSON.parse(options.body);assert.equal(options.headers['X-Monitor-CSRF'],'fixture');notes.push({...saved,created_at:'2026-11-12T00:00:00Z'});result={state:'SAVED'};}
@@ -152,6 +160,16 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
   assert.match(get('evidence').textContent,/20/);assert.doesNotMatch(get('evidence').textContent,/40 bps/);
   if(publicRead){
     assert.equal(get('openConfig').disabled,true);
+    await nav[2].emit('click');
+    assert.match(get('libraryTable').textContent,/EMG.*Chưa có sổ lệnh.*VHM.*Tính khi mở/);
+    assert.equal(requests.some(r=>r.url.startsWith('/api/library')),false,'browse catalog without scanning all symbols');
+    get('librarySymbol').value='vhm';await get('librarySymbol').emit('input');await get('libraryApply').emit('click');
+    assert.match(get('libraryStatus').textContent,/VHM.*1 \/ 1 hồ sơ.*D1\/D2/);
+    assert.match(get('libraryTable').textContent,/VHM.*Spread mở rộng/);
+    await get('libraryBack').emit('click');
+    get('librarySymbol').value='emg';await get('librarySymbol').emit('input');await get('libraryApply').emit('click');
+    assert.match(get('libraryStatus').textContent,/EMG.*Chưa có sổ lệnh/);
+    await get('libraryBack').emit('click');await nav[1].emit('click');
     await get('reviewForm').emit('submit',{preventDefault(){}});
     await get('configForm').emit('submit',{preventDefault(){}});
     await get('openConfig').emit('click');
@@ -219,12 +237,14 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
   assert.match(get('error').textContent,/24\/11\/2026/);
   get('daySelect').value=d.day;await get('daySelect').emit('change');
   await new Promise(r=>setImmediate(r));assert.equal(get('dayInput').value,d.day.split('-').reverse().join('/'));
-  await nav[2].emit('click');await new Promise(r=>setImmediate(r));assert.equal(get('reviewScreen').hidden,false);assert.match(get('libraryTable').textContent,/fixture review/);
-  get('librarySearch').value='no matching note';await get('librarySearch').emit('input');assert.match(get('libraryStatus').textContent,/0 hồ sơ/);
+  await nav[2].emit('click');assert.equal(get('reviewScreen').hidden,false);assert.match(get('libraryTable').textContent,/VHM/);
+  await get('librarySaved').emit('click');assert.match(get('libraryTable').textContent,/fixture review/);
+  get('librarySearch').value='no matching note';await get('librarySearch').emit('input');assert.match(get('libraryStatus').textContent,/0 \/ 1 hồ sơ/);
   get('librarySearch').value='';await get('librarySearch').emit('input');
   await get('openConfig').emit('click');assert.equal(get('configDialog').open,true);
   get('cfgMultiplier').value='2';get('cfgIncrease').value='2';get('cfgDepth').value='50';get('cfgImbalance').value='80';get('cfgDuration').value='5';
   await get('configForm').emit('submit',{preventDefault(){}});assert.equal(analyzed.parameters.duration_seconds,5);assert.equal(analyzed.parameters.depth_drop,'0.5');
   assert.equal(catalog.find(e=>e.dataset_id===d.dataset_id).archived,true);assert.equal(notes[0].dataset_id,d.dataset_id);
-  get('symbolSelect').value='FPT';await get('applySymbol').emit('click');assert.equal(get('eventCount').textContent,'0');assert.equal(get('unitWarning').hidden,false);assert.match(get('bookUnits').textContent,/Quy đổi để quan sát/);
+  await nav[1].emit('click');get('symbolSelect').value='FPT';await get('applySymbol').emit('click');
+  assert.equal(get('eventCount').textContent,'0');assert.equal(get('unitWarning').hidden,false);assert.match(get('bookUnits').textContent,/Quy đổi để quan sát/);
 });

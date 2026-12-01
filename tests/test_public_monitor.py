@@ -107,7 +107,7 @@ def test_public_pages_and_read_apis_do_not_challenge_or_reveal_csrf(public_monit
 
 def test_private_notes_are_redacted_from_every_public_read_and_export(public_monitor):
     _,get,did=public_monitor
-    paths=('/api/reviews?dataset_id='+did,'/api/library','/api/export?dataset_id='+did,
+    paths=('/api/reviews?dataset_id='+did,'/api/library','/api/library?dataset_id='+did,'/api/export?dataset_id='+did,
            '/api/export?dataset_id='+did+'&format=csv',
            '/api/live/reviews?run_id='+'c'*32+'&symbol=ACB',
            '/api/live/export?run_id='+'c'*32+'&symbol=ACB')
@@ -119,6 +119,8 @@ def test_private_notes_are_redacted_from_every_public_read_and_export(public_mon
     assert json.loads(get('/api/reviews?dataset_id='+did)[2])==[]
     assert json.loads(get('/api/export?dataset_id='+did)[2])['reviews']==[]
     assert json.loads(get('/api/library')[2])[0]['review'] is None
+    scoped=json.loads(get('/api/library?dataset_id='+did)[2])
+    assert scoped['state']=='ANALYZED' and scoped['rows'][0]['review'] is None
     assert get('/api/review-history')[0]==401
     assert b'PRIVATE OWNER NOTE' in get('/api/review-history',owner=True)[2]
 

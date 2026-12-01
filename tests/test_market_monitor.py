@@ -87,6 +87,25 @@ def test_market_file_tampering_and_traversal_are_rejected(market):
     with pytest.raises(ValueError):MarketHistory(root).index()
 
 
+def test_scoped_library_reads_market_symbol_and_distinguishes_missing_data(market,monkeypatch):
+    root,*_=market
+    server=MonitorServer(root,port=0)
+    try:
+        entries={e['symbol']:e['dataset_id'] for e in server.index()}
+        summarize=server.market.summary
+        analyzed=[]
+        def scoped_summary(entry):
+            analyzed.append(entry['symbol'])
+            return summarize(entry)
+        monkeypatch.setattr(server.market,'summary',scoped_summary)
+        result=server.library_dataset(entries['SHS'],include_reviews=False)
+        assert result['symbol']=='SHS' and result['state']=='INSUFFICIENT_INPUT' and result['rows']==[]
+        result=server.library_dataset(entries['EMG'],include_reviews=False)
+        assert result['state']=='NO_OBSERVATIONS' and result['rows']==[]
+        assert analyzed==['SHS']
+    finally:server.server_close()
+
+
 def test_encrypted_day_restores_only_on_demand_and_keeps_no_data_label(market,monkeypatch):
     from scripts.package_monitor_web_seed import LocalAssets
     from src.monitoring.web_archive import restore_seed
