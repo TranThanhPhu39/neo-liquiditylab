@@ -21,9 +21,12 @@
   <section class="dataset-bar" aria-label="Chọn dữ liệu">
     <div class="dataset-controls">
       <label>Chế độ<select id="dataMode"><option value="history">Lịch sử</option><option value="capture">Theo dõi gần nhất</option></select></label>
-      <label>Ngày<select id="daySelect" disabled></select></label>
+      <div class="day-picker"><label for="dayInput">Ngày</label><div class="day-fields">
+        <input id="dayInput" type="text" inputmode="text" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" disabled>
+        <select id="daySelect" aria-label="Chọn ngày có dữ liệu" title="Chọn ngày có dữ liệu" disabled></select>
+      </div></div>
       <label id="captureRunLabel" hidden>Bản thu<select id="captureRun"></select></label>
-      <label>Mã<select id="symbolSelect" disabled><option>—</option></select></label>
+      <label>Mã<input id="symbolSelect" type="text" maxlength="12" placeholder="VD: VNM" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled></label>
       <button id="applySymbol" class="outline open-symbol">Mở mã</button>
       <details class="tool-popover market-popover" id="marketFilters">
         <summary class="outline" title="Lọc theo mã và sàn">Lọc</summary>
@@ -48,9 +51,9 @@
   <div id="unitWarning" class="warning" hidden></div>
 
   <section id="watchScreen" class="screen" hidden>
-    <section class="panel"><div class="panel-heading"><div><h2>Danh sách theo dõi tại mốc đang xem</h2><p>Truy vấn snapshot không muộn hơn mốc nguồn; không dùng dữ liệu tương lai.</p></div><button id="watchEnd" class="outline">Đến cuối phiên</button></div><div class="watch-clock"><label>Mốc nguồn<input id="watchTime" type="time" step="1" value="09:15:00"></label><button id="applyWatchTime" class="outline">Xem tại mốc này</button><span id="watchStatus" class="subtle"></span></div><div id="watchTable" class="table-scroll"></div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>Danh sách theo dõi tại mốc đang xem</h2><p id="watchDescription">Xem sổ lệnh gần nhất tại hoặc trước giờ đã nhập.</p></div><button id="watchEnd" class="outline">Đến cuối phiên</button></div><div class="watch-clock"><label><span id="watchTimeLabel">Mốc nguồn (giờ Việt Nam)</span><input id="watchTime" type="text" placeholder="HH:mm:ss" maxlength="8" autocomplete="off" value="09:15:00"></label><button id="applyWatchTime" class="outline">Xem tại mốc này</button><span id="watchStatus" class="subtle" role="status"></span></div><div id="watchTable" class="table-scroll"></div></section>
     <div class="two-panels"><section class="panel"><div class="panel-heading"><h2>Chất lượng đến mốc phát lại</h2><span id="watchQualityClock" class="pill">—</span></div><div id="watchQuality"></div></section><section class="panel"><div class="panel-heading"><h2>Sự kiện của mã đang mở</h2><button id="watchToAnalysis" class="link-button">Mở phân tích ↗</button></div><div id="watchEvents" class="event-list"></div></section></div>
-    <section class="panel"><div class="panel-heading"><h2>Danh mục thị trường và dữ liệu đã lưu</h2><span class="pill">THỐNG KÊ CẢ NGÀY</span></div><div class="market-pager"><button id="marketPrev" class="outline">← Trước</button><span id="marketPageLabel" class="subtle"></span><button id="marketNext" class="outline">Sau →</button></div><div id="inventory" class="table-scroll"></div><p class="chart-foot">Bộ lọc mã/sàn phía trên áp dụng cho cả hai bảng, mỗi trang tối đa 50 mã. Có trong danh mục không có nghĩa nguồn đã trả sổ lệnh; thiếu dữ liệu không phải lượng 0. Số quan sát/sự kiện là thống kê hồi tố cả ngày; chỉ bảng theo dõi dùng cutoff. Chỉ quan sát không đồng nghĩa detector đã đánh giá là bình thường.</p></section>
+    <section class="panel"><div class="panel-heading"><h2>Danh mục thị trường và dữ liệu đã lưu</h2><span id="inventoryScope" class="pill">THỐNG KÊ CẢ NGÀY</span></div><div class="market-pager"><button id="marketPrev" class="outline">← Trước</button><span id="marketPageLabel" class="subtle"></span><button id="marketNext" class="outline">Sau →</button></div><div id="inventory" class="table-scroll"></div><p id="inventoryHelp" class="chart-foot">Bộ lọc mã và sàn áp dụng cho cả hai bảng. Mỗi trang có tối đa 50 mã. Số quan sát và sự kiện của danh mục là thống kê cả ngày.</p></section>
   </section>
 
   <section id="analysisScreen" class="screen">
@@ -72,7 +75,7 @@
             <strong class="replay-clock" id="clock" aria-label="Giờ Việt Nam">—</strong>
             <label class="compact-label"><span class="sr-only">Tốc độ phát lại</span><select id="speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option></select></label>
             <details class="tool-popover seek-popover" id="replayOptions"><summary class="outline">Tua</summary><div class="popover-content">
-              <div class="seek-controls"><button id="first" type="button" aria-label="Về đầu" title="Về đầu">|◀</button><label>Giờ Việt Nam<input id="seekTime" type="time" step="1" value="09:15:00"></label><button id="seek" class="outline">Đến giờ</button><button id="sessionEnd" class="outline">Đến cuối đoạn</button><button id="previousEvent" class="outline">← Sự kiện trước</button><button id="nextEvent" class="outline">Sự kiện sau →</button></div>
+              <div class="seek-controls"><button id="first" type="button" aria-label="Về đầu" title="Về đầu">|◀</button><label>Giờ Việt Nam<input id="seekTime" type="text" placeholder="HH:mm:ss" maxlength="8" autocomplete="off" value="09:15:00"></label><button id="seek" class="outline">Đến giờ</button><button id="sessionEnd" class="outline">Đến cuối đoạn</button><button id="previousEvent" class="outline">← Sự kiện trước</button><button id="nextEvent" class="outline">Sự kiện sau →</button></div>
               <p class="subtle" id="replayScope"></p>
             </div></details>
           </div>

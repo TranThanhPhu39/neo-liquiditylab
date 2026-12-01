@@ -4,8 +4,8 @@ Từ 20/11/2026, dùng một giao diện tại **https://neo-liquiditylab-monito
 
 ## Cách dùng
 
-1. Chọn **Lịch sử**, ngày và mã để mở dữ liệu. Dùng **Lọc** để tìm mã hoặc chọn sàn.
-2. Chọn **Theo dõi gần nhất** để mở bản thu và tiếp tục cập nhật khi có bản tin. Cùng biểu đồ, bộ lọc sự kiện, bảng sổ lệnh và thanh tua được sử dụng. Mã đang chọn được giữ; mã chưa có bản thu sẽ được báo thiếu, không tự đổi sang ACB hoặc thay bằng số 0. Phạm vi bộ thu hiện vẫn là ACB/FPT/HPG.
+1. Chọn **Lịch sử**. Gõ ngày theo `dd/mm/yyyy` hoặc mở danh sách cạnh ô ngày. Gõ mã và nhấn **Enter** hoặc **Mở mã**. Trong **Theo dõi**, gõ giờ Việt Nam theo `HH:mm` hoặc `HH:mm:ss` để xem sổ lệnh tại hoặc trước mốc đó. Mốc tra cả bảng dùng đúng giờ nhập và độc lập với thời điểm sổ lệnh cuối của mã đang mở.
+2. Chọn **Theo dõi gần nhất** rồi gõ mã để mở dữ liệu SSI. ACB/FPT/HPG có luồng cập nhật nhanh. Các mã HOSE/HNX/UPCOM còn lại đọc từ checkpoint Parquet đã lưu và hiển thị giờ của đoạn. Dashboard tra tối đa ba đoạn gần nhất của ngày chọn. Danh mục có thể gồm mã chưa nhận được sổ lệnh trong các đoạn đang tra. Mã chưa có quan sát giữ nguyên lựa chọn và hiện lý do.
 3. Chọn ngày và bản thu để xem đợt thu khác. Mở menu **Bản thu** để tạm dừng theo dõi, theo dõi mới nhất hoặc chuyển đoạn. Các thao tác này chỉ điều khiển màn hình.
 4. Bản thu được tải theo đoạn: ban đầu tối đa 2.000–5.000 quan sát tùy trạng thái lưu; bộ đệm trình duyệt giữ tối đa 15.000. Dùng **Đoạn trước / Đoạn sau** để tải tiếp phần đã thu. Thanh tua và giao dịch trên biểu đồ chỉ thuộc đoạn đang tải, không phải toàn bộ phiên.
 5. Bấm **Phát lại** ngay dưới heatmap hoặc nhấn **Space** khi con trỏ không nằm trong ô nhập. Thanh tua, đồng hồ và tốc độ nằm trong cùng khung. Mục **Tua** mở các mốc theo giờ và theo sự kiện. Mục **Hiển thị** mở thang màu và tùy chọn bubbles.
@@ -17,7 +17,7 @@ Từ 20/11/2026, dùng một giao diện tại **https://neo-liquiditylab-monito
 - Bảng sổ lệnh giữ các mức và đơn vị mà nguồn trả. Hai chỉ số depth vẫn là top 3 theo schema phân tích. Không tự nâng nhãn đơn vị hoặc mở khóa detector khi đổi chế độ.
 - Lịch sử dùng thời gian nguồn; bản thu dùng thứ tự/thời gian nhận. Xem nhà cung cấp và thời gian nguồn tại **Theo dõi → Chất lượng đến mốc phát lại**. Đơn vị giá và khối lượng nằm dưới bảng sổ lệnh trong **Phân tích mã**. Hai chuỗi không được nối thành một lịch sử giả hoặc cộng trùng giao dịch.
 - Sự kiện và peak sau con trỏ được ẩn. Trong phát lại bản thu, kiểm tra sự kiện được cập nhật theo đợt; giao diện ghi mốc đã kiểm tra. Hồ sơ JSON bản thu chỉ xuất đến con trỏ nhận. Bubbles chỉ vẽ giao dịch khớp riêng, không suy ra từ thay đổi lượng chờ.
-- Trong chế độ bản thu, bảng theo dõi thể hiện mã đang chọn tại con trỏ; kiểm kê liệt kê các mã của bản thu. Thư viện hiển thị sự kiện đã kiểm tra của bản thu đến con trỏ. Đổi sang Lịch sử để xem bảng thị trường cùng cutoff và thư viện hồi tố cả phiên.
+- Trong chế độ bản thu, bảng theo dõi thể hiện mã đang chọn tại con trỏ. Kiểm kê SSI hiển thị từng trang mã theo checkpoint đã lưu. Mã ngoài phạm vi luồng cập nhật nhanh dùng đơn vị nguồn và chỉ hiển thị quan sát. Đổi sang Lịch sử để xem bảng thị trường cùng cutoff và thư viện hồi tố cả phiên.
 
 Link `/realtime` cũ chuyển về `/dashboard?view=capture`, sử dụng cùng HTML và bộ điều khiển. Collector, API thu dữ liệu, lịch GitHub/Windows, chuẩn hóa và xuất Parquet không thay đổi.
 

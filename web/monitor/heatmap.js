@@ -1,8 +1,7 @@
 'use strict';
 const MonitorHeatmap = (() => {
-  const number = x => new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 0}).format(x);
   const clock = t => new Date(t + 7 * 3600000).toISOString().slice(11, 19);
-  function draw(canvas, geometry, scale = 250000, bubbles=[],bubbleScale=10000,neutral=false) {
+  function draw(canvas, geometry, scale = 250000, bubbles=[],bubbleScale=10000,neutral=false,priceDigits=0) {
     const rect = canvas.getBoundingClientRect(), w = Math.max(300, rect.width), h = Math.max(200, rect.height);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = w * ratio; canvas.height = h * ratio;
@@ -11,10 +10,10 @@ const MonitorHeatmap = (() => {
     const left = 65, right = 12, top = 18, bottom = 35, iw = w - left - right, ih = h - top - bottom;
     const prices = [...geometry.cells.map(c => c.price),...bubbles.map(b=>b.price)], all = [...new Set(prices)].sort((a, b) => a - b);
     let step = Infinity; for (let i = 1; i < all.length; i++) step = Math.min(step, all[i] - all[i - 1]);
-    if (!Number.isFinite(step) || step <= 0) step = 50;
+    if (!Number.isFinite(step) || step <= 0) step = priceDigits ? .05 : 50;
     const low = prices.length ? prices.reduce((a,b)=>Math.min(a,b),Infinity) - step : 0, high = prices.length ? prices.reduce((a,b)=>Math.max(a,b),-Infinity) + step : 1;
     const x = t => left + (t - geometry.start) / Math.max(1, geometry.stop - geometry.start) * iw;
-    const y = p => top + (high - p) / Math.max(1, high - low) * ih;
+    const y = p => top + (high - p) / Math.max(Number.EPSILON, high - low) * ih;
     ctx.save(); ctx.beginPath(); ctx.rect(left, top, iw, ih); ctx.clip();
     for (const [a, b] of geometry.gaps) {
       const x1 = x(a), x2 = x(b); ctx.fillStyle = '#7d9cc515'; ctx.fillRect(x1, top, x2 - x1, ih);
@@ -53,7 +52,8 @@ const MonitorHeatmap = (() => {
     }
     ctx.restore(); ctx.font = '10px Segoe UI, Arial'; ctx.fillStyle = '#bcdaf2';
     ctx.textAlign = 'right';
-    for (let i = 0; i <= 5; i++) { const p = low + (high - low) * i / 5, yy = y(p); ctx.fillText(number(p), left - 10, yy + 3); ctx.strokeStyle = '#a4bfed25'; ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(w - right, yy); ctx.stroke(); }
+    const priceFormat = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: priceDigits});
+    for (let i = 0; i <= 5; i++) { const p = low + (high - low) * i / 5, yy = y(p); ctx.fillText(priceFormat.format(p), left - 10, yy + 3); ctx.strokeStyle = '#a4bfed25'; ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(w - right, yy); ctx.stroke(); }
     for (let i = 0; i <= 4; i++) {
       const t = geometry.start + (geometry.stop - geometry.start) * i / 4;
       ctx.textAlign = i === 4 ? 'right' : 'center';

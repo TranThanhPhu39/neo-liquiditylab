@@ -31,7 +31,7 @@ class PublicReleases(GitHubAPI):
         prefix = self.base + '/releases/tags/'
         if path.startswith(prefix):
             tag = unquote(path[len(prefix):])
-            if not re.fullmatch(r'(?:ssi-ws-|monitor-web-seed-)[a-z0-9-]{10,150}', tag):
+            if not re.fullmatch(r'(?:ssi-ws-|ssi-market-|monitor-web-seed-)[a-z0-9-]{10,150}', tag):
                 raise ValueError('PUBLIC_RELEASE_TAG_INVALID')
             url = self.public + '/releases/download/' + quote(tag, safe='') + '/'
             raw = self.download(url + 'manifest.json', 65536)
@@ -66,7 +66,7 @@ class PublicReleases(GitHubAPI):
                     if link.get('rel', 'alternate') != 'alternate' or not href.startswith(prefix):
                         continue
                     tag = unquote(href[len(prefix):])
-                    if re.fullmatch(r'ssi-ws-[a-z0-9-]{10,150}', tag):
+                    if re.fullmatch(r'ssi-(?:ws|market)-[a-z0-9-]{10,150}', tag):
                         releases.append(dict(tag_name=tag))
                         break
             return releases

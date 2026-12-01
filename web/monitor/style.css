@@ -92,6 +92,20 @@ main { margin-left: var(--sidebar-width); padding: 0 clamp(12px, 2vw, 30px) 24px
 .dataset-controls label { min-width: 0; font-size: 10px; }
 .dataset-controls select, .dataset-controls input { display: block; min-width: 0; width: 100%; margin: 2px 0 0; min-height: 34px; border-color: var(--line); font-size: 12px; padding: 5px 8px; }
 #symbolSelect { max-width: 154px; }
+.day-fields { display: flex; gap: 4px; position: relative; }
+.day-fields #dayInput { width: 108px; }
+.day-fields #dayInput:not([hidden]) + select { width: 38px; color: transparent; appearance: none; cursor: pointer; }
+.day-fields #dayInput:not([hidden]) + select option { color: #102c4b; background: white; }
+.day-fields:has(#dayInput:not([hidden]))::after {
+  content: '▾'; position: absolute; right: 13px; inset-block-start: 50%;
+  transform: translateY(-46%); pointer-events: none; color: var(--ink);
+}
+#watchTime { width: 9ch; box-sizing: content-box; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .day-fields #dayInput { width: 100%; min-width: 0; }
+  .day-fields #dayInput:not([hidden]) + select { width: 31px; flex: 0 0 31px; }
+  .day-fields:has(#dayInput:not([hidden]))::after { right: 10px; }
+}
 .dataset-controls > button { width: auto; min-height: 34px; }
 .dataset-controls .open-symbol { background: var(--accent); color: white; border-color: var(--accent); }
 .capture-actions { margin-top: 7px; }

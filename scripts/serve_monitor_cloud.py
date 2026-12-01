@@ -13,9 +13,11 @@ import zlib
 
 from config.settings import ROOT
 from scripts.serve_orderbook_monitor import MonitorServer,Handler,APPLICATION_VERSION,ASSETS
+from scripts.ssi_checkpoint import SSICheckpoints
 from src.data_pipeline.parquet_history import confined
+from src.monitoring.ssi_market_replay import SSIMarketReplay
 from src.monitoring.web_relay import RelayLive,MAX_BODY
-from src.monitoring.web_archive import CloudRecovery
+from src.monitoring.web_archive import CloudRecovery,REPOSITORY
 from src.monitoring.web_reviews import PostgresReviews,UnconfiguredReviews
 
 
@@ -29,7 +31,7 @@ class CloudServer(MonitorServer):
         if type(public_read) is not bool:raise ValueError('MONITOR_PUBLIC_READ_BOOLEAN_REQUIRED')
         self.public_read=public_read
         self.public_origin=origin.rstrip('/');self.read_password=read_password;self.ingest_token=ingest_token
-        self.heavy=threading.BoundedSemaphore(1);self.recovery=None
+        self.heavy=threading.BoundedSemaphore(1);self.recovery=None;self.market_capture=None
         reviews=PostgresReviews(database_url) if database_url else UnconfiguredReviews()
         super().__init__(root,port,bind_host=bind_host,handler_class=CloudHandler,assets_root=ROOT,reviews=reviews)
         self.live=RelayLive(self.root)
@@ -89,6 +91,7 @@ class CloudServer(MonitorServer):
     def server_close(self):
         if self.recovery:self.recovery.close()
         super().server_close()
+        if self.market_capture:self.market_capture.close()
 
 
 class CloudHandler(Handler):
@@ -125,7 +128,7 @@ class CloudHandler(Handler):
             return self.send_bytes(b'User-agent: *\nAllow: /$\nDisallow: /dashboard\nDisallow: /index.html\nDisallow: /realtime\nDisallow: /api/\n','text/plain')
         if self.server.public_read:
             public_api={'/api/hosting','/api/datasets','/api/dataset','/api/reviews','/api/trades','/api/library',
-                        '/api/watchlist','/api/export','/api/live/status','/api/live/runs','/api/live/view',
+                        '/api/watchlist','/api/export','/api/live/status','/api/live/runs','/api/live/view','/api/live/market-view',
                         '/api/live/events','/api/live/reviews','/api/live/export','/api/research/breakout'}
             if route.path in ('/admin','/api/review-history'):
                 if not self.authenticated():return
@@ -157,6 +160,20 @@ class CloudHandler(Handler):
         if route.path=='/api/review-history':
             try:return self.send_json(dict(reviews=self.server.reviews.all(),analyses=self.server.reviews.analyses(),analysis_revisions=self.server.reviews.analysis_revisions()))
             except RuntimeError:return self.send_json({'error':'PERSISTENT_STORAGE_UNAVAILABLE'},503)
+        if route.path=='/api/live/market-view':
+            if not self.server.heavy.acquire(blocking=False):return self.resource_busy()
+            try:
+                args=parse_qs(route.query)
+                day=args.get('day',[''])[0];symbol=args.get('symbol',[''])[0]
+                segment=args.get('segment',[''])[0];start=args.get('start',[None])[0]
+                if self.server.market_capture:
+                    result=self.server.market_capture.view(day,symbol,segment=segment,start=int(start) if start is not None else None)
+                else:
+                    result=dict(day=day,symbol=symbol,frames=[],catalog=[],market_state='NO_CHECKPOINT')
+                return self.send_json(result)
+            except (OSError,RuntimeError):return self.send_json({'error':'SSI_MARKET_TEMPORARILY_UNAVAILABLE'},503)
+            except (ValueError,KeyError):return self.send_json({'error':'SSI_MARKET_VIEW_UNAVAILABLE'},400)
+            finally:self.server.heavy.release()
         if route.path=='/api/dataset':
             if not self.server.heavy.acquire(blocking=False):return self.resource_busy()
             try:return self.stream_dataset(parse_qs(route.query).get('dataset_id',[''])[0])
@@ -281,7 +298,9 @@ def main():
         key=base64.b64decode(encoded,validate=True)
         if len(key)!=32:raise ValueError('INVALID_RECOVERY_KEY')
         server.recovery=CloudRecovery(root,key,os.getenv('MONITOR_SEED_TAG'),live=server.live,on_seed=server.restore_analyses,
-            preferred_tags=json.loads(os.getenv('SSI_RECOVERY_TAGS_JSON','[]')),resource_lock=server.heavy);server.recovery.start()
+            preferred_tags=json.loads(os.getenv('SSI_RECOVERY_TAGS_JSON','[]')),resource_lock=server.heavy)
+        server.market_capture=SSIMarketReplay(root,SSICheckpoints(REPOSITORY,key,api=server.recovery.api))
+        server.recovery.start()
     print(json.dumps(dict(state='CLOUD_MONITOR_READY',origin=origin,ssi_keys_on_host=False)),flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
