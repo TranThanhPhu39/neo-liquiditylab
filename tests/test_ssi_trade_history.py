@@ -1,5 +1,7 @@
 import json
+from io import BytesIO
 from types import SimpleNamespace
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 import pyarrow as pa
@@ -20,6 +22,22 @@ def test_public_trade_discovery_searches_release_title_and_filters_exact_tags(mo
 
     monkeypatch.setattr(releases,'download',download)
     assert releases.trade_history_tags('2026-11-30')==[tag]
+
+
+def test_public_archive_refreshes_expired_signed_download(monkeypatch):
+    releases=PublicReleases('owner/repo')
+    url=releases.public+'/releases/download/monitor-web-seed-example/manifest.json'
+    requests=[]
+
+    def open_asset(request,timeout):
+        requests.append(request.full_url)
+        if len(requests)==1:
+            raise HTTPError(request.full_url,618,'expired asset redirect',{},None)
+        return BytesIO(b'archive')
+
+    monkeypatch.setattr(releases._opener,'open',open_asset)
+    assert releases.download(url,7)==b'archive'
+    assert requests[0]==url and requests[1].startswith(url+'?fresh=')
 
 
 def test_daily_ssi_archive_includes_all_boards_and_reads_one_symbol(tmp_path):

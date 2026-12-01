@@ -2,7 +2,9 @@
 import json
 import re
 from urllib.parse import quote, unquote
+from urllib.error import HTTPError
 from urllib.request import Request
+from uuid import uuid4
 import xml.etree.ElementTree as ET
 
 from scripts.github_api import GitHubAPI, repository_path
@@ -22,7 +24,16 @@ class PublicReleases(GitHubAPI):
         if not url.startswith(self.public + '/releases'):
             raise ValueError('UNAPPROVED_PUBLIC_RELEASE_URL')
         request = Request(url, headers={'User-Agent': 'NEO-LiquidityLab-Recovery'})
-        with self._opener.open(request, timeout=90) as response:
+        try:
+            response = self._opener.open(request, timeout=90)
+        except HTTPError as error:
+            if error.code != 618 or not url.startswith(self.public + '/releases/download/'):
+                raise
+            # GitHub can return 618 after a cached signed asset redirect has expired.
+            error.close()
+            request.full_url = url + '?fresh=' + uuid4().hex
+            response = self._opener.open(request, timeout=90)
+        with response:
             data = response.read(limit + 1)
         if len(data) > limit:
             raise ValueError('PUBLIC_RELEASE_RESPONSE_LIMIT')
