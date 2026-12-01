@@ -21,7 +21,7 @@ def main():
     parser.add_argument('--cumulative',action='store_true')
     args=parser.parse_args()
     at=datetime.fromisoformat(args.date+'T'+args.at+':59.999999').replace(tzinfo=LOCAL_TZ)
-    store=DNSEHistory(Settings().dnse_database_path)
+    store=DNSEHistory(Settings().history_catalog_path)
     rows=store.sampled_records(args.symbol,args.date,at)
     model=depth_surface(rows,args.symbol,args.date,at)
     spec=figure_spec(model,args.side,args.cumulative)

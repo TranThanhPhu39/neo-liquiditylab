@@ -65,7 +65,7 @@ def configure():
 
 def brand():
     st.sidebar.markdown('''<div class="ll-brand"><span class="ll-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div><strong>LiquidityLab</strong><small>NEO · DNSE</small></div></div>
+      <div><strong>LiquidityLab</strong><small>Phân tích thanh khoản</small></div></div>
       <div class="ll-eyebrow">PHÂN TÍCH THANH KHOẢN</div>''', unsafe_allow_html=True)
 
 

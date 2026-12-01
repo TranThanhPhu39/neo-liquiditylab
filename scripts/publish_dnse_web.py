@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from config.settings import ROOT
+from config.settings import ROOT, publication_secret_values
 from scripts.export_web_data import export_data
 from scripts.github_api import GitHubAPI
 from scripts.github_pages import prepare, publish, public_data_files
@@ -29,8 +29,12 @@ def publish_samples(root=ROOT, *, api=None, export=True):
             source.get('finance_checks',{}).get('state')!='PASSED'):
         raise ValueError('AUDITED_NORMALIZED_ARCHIVE_REQUIRED')
     from scripts.normalize_dnse_history import file_sha
-    database=root/'data/processed/dnse/normalized.db'
     reference=source['files']['database']
+    from src.data_pipeline.parquet_history import confined
+    reference_path=reference['path'].replace('\\','/')
+    if reference_path not in ('data/processed/dnse/normalized.db','data/compact/catalog.json'):
+        raise ValueError('INVALID_AUDITED_DATABASE_PATH')
+    database=confined(root,reference_path)
     if database.stat().st_size!=reference['bytes'] or file_sha(database)!=reference['sha256']:
         raise ValueError('AUDITED_DATABASE_CHANGED')
     exported=export_data(DNSEHistory(root/'data/processed/dnse/normalized.db'),root/'web/data',
@@ -38,9 +42,7 @@ def publish_samples(root=ROOT, *, api=None, export=True):
     files=public_data_files(root)
     if not files:
         raise ValueError('PUBLIC_DATA_MISSING')
-    secrets=[os.getenv(k).encode() for k in ('DNSE_API_KEY','DNSE_API_SECRET','VNSTOCK_API_KEY','vnstock_api',
-        'GH_TOKEN','GITHUB_TOKEN','NEO_USERNAME','NEO_PASSWORD','NEO_TOKEN','PENPOT_MCP_URL',
-        'LIQUIDITYLAB_STATE_KEY') if os.getenv(k)]
+    secrets=[value.encode() for value in publication_secret_values()]
     for path,data in files.items():
         decoded=gzip.decompress(data) if path.endswith('.gz') else data
         if any(secret in decoded for secret in secrets):

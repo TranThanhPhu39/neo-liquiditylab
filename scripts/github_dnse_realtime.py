@@ -28,7 +28,7 @@ REPOSITORY = 'TranThanhPhu39/neo-liquiditylab'
 def require_environment():
     if os.getenv('GITHUB_REPOSITORY') != REPOSITORY or os.getenv('GITHUB_REF') != 'refs/heads/main':
         raise ValueError('WS_UNEXPECTED_REPOSITORY_OR_REF')
-    if not all(os.getenv(k) for k in ('DNSE_API_KEY', 'DNSE_API_SECRET', 'LIQUIDITYLAB_STATE_KEY')):
+    if not os.getenv('LIQUIDITYLAB_STATE_KEY'):
         raise ValueError('WS_REQUIRED_SECRETS_MISSING')
     if os.getenv('DNSE_REALTIME_STORAGE_APPROVED') != 'true':
         raise ValueError('WS_ENCRYPTED_STORAGE_NOT_APPROVED')
@@ -169,7 +169,7 @@ def run(mode='smoke', session='auto', seconds=60, *, backfill_session='day', res
                 wait = max(0, (plan['start']-datetime.now(LOCAL_TZ)).total_seconds())
         duration = seconds if mode == 'smoke' else max(1, int((plan['end']-datetime.now(LOCAL_TZ)).total_seconds()))
         limits = Limits(checkpoint_seconds=30 if mode == 'smoke' else 900)
-        return await collect(database, catalog, day, partition, os.environ['DNSE_API_KEY'], os.environ['DNSE_API_SECRET'],
+        return await collect(database, catalog, day, partition, None, None,
                              duration, mode=mode, limits=limits, checkpoint=checkpoint, status_hook=status,
                              stop_file=ROOT/'data/control/STOP_DNSE_REALTIME')
     with exclusive_job(ROOT/'data/control/dnse_realtime.lock'):
@@ -224,4 +224,5 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    from scripts.retired_history_entry import main as retired_main
+    raise SystemExit(retired_main())

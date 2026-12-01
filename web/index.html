@@ -2,25 +2,25 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="LiquidityLab: độ sâu DNSE ba mức giá, mô phỏng thực hiện lệnh và stress thanh khoản danh mục.">
-  <meta name="theme-color" content="#252525"><title>LiquidityLab · DNSE</title>
+  <meta name="description" content="LiquidityLab: độ sâu sổ lệnh ba mức giá, mô phỏng thực hiện lệnh và stress thanh khoản danh mục.">
+  <meta name="theme-color" content="#252525"><title>LiquidityLab</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css?v=20261105-svg1">
   <script src="./cloud-data.js?v=20261105-svg1" defer></script><script src="./market-view.js?v=20261105-svg1" defer></script><script src="./depth-surface.js?v=20261105-svg1" defer></script><script src="./engine-client.js?v=20261105-svg1" defer></script><script src="./app.js?v=20261105-svg1" defer></script>
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="#liquidity" aria-label="LiquidityLab"><span class="mark"><i></i><i></i><i></i></span><span><strong>LiquidityLab</strong><small>NEO · DNSE</small></span></a>
+    <a class="brand" href="#liquidity" aria-label="LiquidityLab"><span class="mark"><i></i><i></i><i></i></span><span><strong>LiquidityLab</strong><small>Kho mẫu lịch sử</small></span></a>
     <div class="eyebrow">PHÂN TÍCH THANH KHOẢN</div>
     <nav aria-label="Màn hình phân tích">
       <a href="#liquidity" data-page="liquidity"><span class="nav-icon">▥</span>Thanh khoản</a>
       <a href="#execution" data-page="execution"><span class="nav-icon">⇄</span>Mô phỏng lệnh <small>A1</small></a>
       <a href="#stress" data-page="stress"><span class="nav-icon">◫</span>Stress danh mục <small>B5</small></a>
     </nav>
-    <section class="source-box"><div class="eyebrow">NGUỒN DỮ LIỆU</div><strong id="sourceName">DNSE · Dữ liệu web</strong><p id="sourceDetail">Đang tải ngày dữ liệu mới nhất đã công bố…</p><button class="button primary wide" id="cloudReload">↻ Tải lại dữ liệu</button><button class="button quiet wide" data-import>Mở tệp riêng</button><button class="button quiet wide" id="demo">Thử dữ liệu mẫu</button></section>
+    <section class="source-box"><div class="eyebrow">NGUỒN DỮ LIỆU</div><strong id="sourceName">Dữ liệu lịch sử đã công bố</strong><p id="sourceDetail">Đang tải ngày dữ liệu mới nhất đã công bố…</p><button class="button primary wide" id="cloudReload">↻ Tải lại dữ liệu</button><button class="button quiet wide" data-import>Mở tệp riêng</button><button class="button quiet wide" id="demo">Thử dữ liệu mẫu</button></section>
     <div class="sidebar-bottom"><span class="dot"></span><span id="engineState" role="status">Bộ tính tải khi mở A1/B5</span><p>Python · Decimal<br>Phân tích trong trình duyệt</p><button class="text-button" id="help">Hướng dẫn sử dụng ↗</button></div>
   </aside>
   <main>
-    <header class="topbar"><span>Phân tích <span class="slash">/</span> <span id="breadcrumb">Thanh khoản</span></span><span class="tag">DNSE · 3 MỨC GIÁ</span></header>
+    <header class="topbar"><span>Phân tích <span class="slash">/</span> <span id="breadcrumb">Thanh khoản</span></span><span class="tag">SỔ LỆNH · 3 MỨC GIÁ</span></header>
     <div class="heading"><div><h1 id="title">Thanh khoản</h1><p id="description">Quan sát độ sâu sổ lệnh, chênh lệch giá và phạm vi dữ liệu.</p></div><div class="heading-actions"><button class="button mobile-import" data-import>＋ Mở dữ liệu</button><button class="button" id="export" disabled>↓ Xuất snapshot</button></div></div>
     <div class="toolbar">
       <label>Ngày dữ liệu<select id="day" disabled><option>Chưa có dữ liệu</option></select></label>
@@ -32,9 +32,9 @@
     <div class="provenance" id="provenance">Tái dựng theo thời gian nguồn · Không gọi API giao dịch · Giá VND/CP, khối lượng CP</div>
     <div id="message" role="status" aria-live="polite"></div>
     <section id="empty" class="empty panel">
-      <span class="empty-mark">▥</span><div class="eyebrow">DNSE · LỊCH SỬ CHUẨN HÓA</div><h2 id="emptyTitle">Đang tải dữ liệu thị trường…</h2><p>Dashboard tự mở ngày mới nhất đã công bố.<br>Bạn cũng có thể mở tệp riêng hoặc thử dữ liệu mẫu.</p>
-      <div class="actions"><button class="button primary" data-import>Mở tệp DNSE (.json)</button><button class="button" id="emptyDemo">Khám phá với dữ liệu mẫu ↗</button></div>
-      <div class="empty-steps"><span><b>01</b>Xuất từ kho DNSE</span><span><b>02</b>Mở tệp trên dashboard</span><span><b>03</b>Chọn thời điểm & phân tích</span></div>
+      <span class="empty-mark">▥</span><div class="eyebrow">LỊCH SỬ CHUẨN HÓA</div><h2 id="emptyTitle">Đang tải dữ liệu thị trường…</h2><p>Dashboard tự mở ngày mới nhất đã công bố.<br>Bạn cũng có thể mở tệp riêng hoặc thử dữ liệu mẫu.</p>
+      <div class="actions"><button class="button primary" data-import>Mở tệp lịch sử (.json)</button><button class="button" id="emptyDemo">Khám phá với dữ liệu mẫu ↗</button></div>
+      <div class="empty-steps"><span><b>01</b>Xuất từ kho lịch sử</span><span><b>02</b>Mở tệp trên dashboard</span><span><b>03</b>Chọn thời điểm & phân tích</span></div>
     </section>
     <div id="workspace" hidden>
       <section id="liquidity" class="screen">
@@ -72,8 +72,8 @@ ACB,150000</textarea></label><label class="range-label">Giảm độ sâu Bid <s
       </section>
       <details class="panel details"><summary>Snapshot & nguồn gốc dữ liệu</summary><pre id="raw"></pre></details>
     </div>
-    <footer><span>LiquidityLab · DNSE <button class="text-button" id="footerHelp">· Hướng dẫn</button></span><span>Ba mức giá quan sát được · Kết quả mô phỏng không bảo đảm khớp lệnh</span></footer>
+    <footer><span>LiquidityLab <button class="text-button" id="footerHelp">· Hướng dẫn</button></span><span>Ba mức giá quan sát được · Kết quả mô phỏng không bảo đảm khớp lệnh</span></footer>
   </main>
   <input type="file" id="file" accept=".json,application/json" hidden>
-  <dialog id="helpDialog"><div class="panel-head"><h2>Dữ liệu DNSE trên dashboard</h2><button class="text-button" id="closeHelp" aria-label="Đóng">✕</button></div><p>Trang tự mở ngày dữ liệu mới nhất đã công bố. Chọn ngày, mã và giờ Việt Nam để xem snapshot cuối không muộn hơn mốc chọn. Bấm <strong>Tải lại dữ liệu</strong> để kiểm tra ngày mới.</p><p>Dữ liệu web là <strong>lịch sử lấy mẫu</strong>: các mốc 11:29, 14:20, 15:10 và snapshot cuối mỗi khoảng 6 phút của từng mã. Biểu đồ chỉ thể hiện các điểm đã công bố, không phải toàn bộ diễn biến trong phiên. Mốc mặc định 14:20 giúp xem phiên liên tục; có thể đổi giờ để xem cuối ngày.</p><p>A1 và B5 giữ kiểm tra đơn vị, phiên và chất lượng. Mã chưa xác minh bị loại khỏi mô phỏng; mã thiếu snapshot hiện NO DATA. Danh mục nhiều mã có thể bị loại nếu timestamp nguồn lệch nhau quá 60 giây.</p><p><strong>Mở tệp riêng</strong> là lựa chọn bổ sung. Tệp nhập chỉ được xử lý trong tab, không tải lên máy chủ; tải lại trang sẽ trở về dữ liệu web.</p><p class="small muted">Nguồn hiện tại: DNSE REST đã chuẩn hóa và audit. Dữ liệu WebSocket raw từ bộ thu GitHub chưa tự được chuyển thành lịch sử phân tích. Ngày hiển thị là ngày có dữ liệu, không mặc định là hôm nay.</p></dialog>
+  <dialog id="helpDialog"><div class="panel-head"><h2>Dữ liệu lịch sử trên dashboard</h2><button class="text-button" id="closeHelp" aria-label="Đóng">✕</button></div><p>Trang tự mở ngày dữ liệu mới nhất đã công bố. Chọn ngày, mã và giờ Việt Nam để xem snapshot cuối không muộn hơn mốc chọn. Bấm <strong>Tải lại dữ liệu</strong> để kiểm tra ngày mới.</p><p>Dữ liệu web là <strong>lịch sử lấy mẫu</strong>: các mốc 11:29, 14:20, 15:10 và snapshot cuối mỗi khoảng 6 phút của từng mã. Biểu đồ chỉ thể hiện các điểm đã công bố, không phải toàn bộ diễn biến trong phiên. Mốc mặc định 14:20 giúp xem phiên liên tục; có thể đổi giờ để xem cuối ngày.</p><p>A1 và B5 giữ kiểm tra đơn vị, phiên và chất lượng. Mã chưa xác minh bị loại khỏi mô phỏng; mã thiếu snapshot hiện NO DATA. Danh mục nhiều mã có thể bị loại nếu timestamp nguồn lệch nhau quá 60 giây.</p><p><strong>Mở tệp riêng</strong> là lựa chọn bổ sung. Tệp nhập chỉ được xử lý trong tab, không tải lên máy chủ; tải lại trang sẽ trở về dữ liệu web.</p><p class="small muted">Kho mẫu đã chuẩn hóa và audit. Xem bản thu SSI tại <a href="https://neo-liquiditylab-monitor.onrender.com/dashboard">dashboard chính</a>. Ngày hiển thị là ngày có dữ liệu, không mặc định là hôm nay.</p></dialog>
 </body></html>

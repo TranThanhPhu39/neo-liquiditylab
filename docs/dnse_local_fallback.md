@@ -1,5 +1,7 @@
 # Lịch DNSE dự phòng trên Windows
 
+> **Tài liệu lưu trữ.** Lịch này đã dừng. Xem [cách vận hành bộ thu SSI](independent_collection_schedule.md).
+
 Người dùng chọn bật ngày 05/11/2026. Task **LiquidityLab - DNSE Daily Fallback** chạy 15:15 giờ Việt Nam từ thứ Hai đến thứ Sáu, thêm lượt kiểm tra khi người dùng hiện tại đăng nhập. `StartWhenAvailable` và `WakeToRun` được bật; không lưu mật khẩu Windows. Máy phải bật và người dùng phải đăng nhập để chạy. Nếu tắt máy lúc 15:15, lần đăng nhập sau sẽ kiểm tra và tải bù ngày đã đóng phiên.
 
 Luồng: REST toàn bộ cổ phiếu G1 → kiểm tra raw/phân trang → chuẩn hóa → audit → kiểm tra tài chính → xuất/công bố mẫu đã được duyệt lên GitHub Pages. Raw/database đầy đủ vẫn ở máy. Cơ chế công bố trên GitHub runner hiện chưa bật; lịch Windows không phụ thuộc runner kết nối REST DNSE.

@@ -31,7 +31,7 @@ def main():
     parser.add_argument('--samples', type=int, default=0, help='Optional per-symbol history points (2..1200)')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    store = DNSEHistory(Settings().dnse_database_path)
+    store = DNSEHistory(Settings().history_catalog_path)
     day = args.date or store.dates()[-1]
     payload = export(store, day, args.at, args.symbols.split(',') if args.symbols else None, args.samples)
     path = args.output or Path(f'data/exports/dashboard/dnse_{day}.json')

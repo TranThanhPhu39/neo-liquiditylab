@@ -158,6 +158,7 @@ Các phép thử dữ liệu thị trường trong bộ kiểm thử sử dụng
 ## 7. Giới hạn
 
 - **Nguồn hiện hành.** SSI FastConnect là nguồn thu mới. Dữ liệu lịch sử giữ thông tin nhà cung cấp gốc. Bản triển khai hiện tại chưa dùng VPBankS NEO API làm nguồn hoặc hạ tầng cốt lõi theo yêu cầu đề cuối kỳ.
+- **Kho cũ.** Các lệnh thu và thăm dò của nhà cung cấp cũ đã ngừng. Các tên cũ trong cấu trúc archive, metadata và bộ đọc vẫn dùng để đối chiếu lịch sử. Cấu hình mới dùng `HISTORY_CATALOG_PATH` cho kho replay.
 - **Độ phủ giao dịch.** Một mã có thể nằm trong danh mục nhưng chưa có bản tin ở đoạn đang xem. Khoảng bỏ lỡ, mất kết nối hoặc ngoài đoạn đã lưu được giữ là thiếu dữ liệu.
 - **Độ sâu và đơn vị.** Dashboard tập trung vào ba mức giá. Phân tích tuyệt đối và D3 chỉ dùng đầu vào đủ điều kiện. Ngưỡng sự kiện còn thử nghiệm. Những biến động quan sát được dùng để rà soát và chưa đủ để kết luận về thao túng hoặc hiệu quả đầu tư.
 - **Độ mới và vận hành.** Dữ liệu cập nhật nhanh và checkpoint có độ trễ khác nhau. Bản thu có thể xuất hiện trong **Theo dõi gần nhất** trước khi sổ lệnh ngày đó được phát hành cho **Lịch sử**. Render có thể cần thời gian mở lại kho dữ liệu. Giao diện sẽ báo trạng thái chờ hoặc lỗi.

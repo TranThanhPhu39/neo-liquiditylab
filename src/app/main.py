@@ -31,7 +31,7 @@ from src.models.portfolio import parse_portfolio
 from src.models.scenario import Scenario
 from src.app import theme
 
-st.set_page_config(page_title="LiquidityLab · DNSE", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="LiquidityLab", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
 settings = Settings()
 theme.configure()
 
@@ -73,7 +73,7 @@ st.sidebar.divider()
 st.sidebar.markdown('<div class="ll-eyebrow">NGUỒN DỮ LIỆU</div>',unsafe_allow_html=True)
 sources = ["dnse","demo","vnstock","neo"]
 source = st.sidebar.selectbox("Nguồn dữ liệu",sources,index=sources.index(settings.data_source) if settings.data_source in sources else 0,
-    key='app_source',format_func=lambda s:{'dnse':'DNSE · Lịch sử','demo':'Demo · Dữ liệu giả lập','vnstock':'Vnstock · Nguồn cũ','neo':'NEO · Adapter cũ'}[s])
+    key='app_source',format_func=lambda s:{'dnse':'Lịch sử đã lưu','demo':'Demo · Dữ liệu giả lập','vnstock':'Vnstock · Nguồn cũ','neo':'NEO · Adapter cũ'}[s])
 mode = st.sidebar.radio("Chế độ",["Snapshot","Replay lịch sử"],key='app_mode',index=1 if source=='dnse' else 0)
 if source == "dnse":
     from src.app.dnse_history import render
@@ -83,7 +83,7 @@ provider = create_provider(source)
 label = provider.get_provider_info()["label"]
 st.sidebar.info(label)
 if source=='neo':
-    st.sidebar.caption("Adapter NEO cũ chưa cấu hình. DNSE là nguồn chính của đồ án.")
+    st.sidebar.caption("Adapter NEO cũ chưa cấu hình. Dữ liệu mới được thu bằng SSI trên dashboard.")
 theme.header(page)
 
 if "demo_snapshots" not in st.session_state:
@@ -336,5 +336,5 @@ with st.expander("Phương pháp & giới hạn"):
     st.markdown("""Ba mức giá chỉ đại diện tại thời điểm quan sát; không bao gồm toàn bộ sổ lệnh, lệnh mới/hủy hay ưu tiên hàng đợi.
     Kết quả không bảo đảm khớp lệnh. Chi phí quét sổ không phải đầy đủ market impact. Stress là giả định, không dự báo xác suất hay thời gian thanh lý.
     Phí/thuế do người dùng nhập, mặc định 0; không đại diện biểu phí VPBankS. Dữ liệu lịch sử phụ thuộc mẫu thực thu.
-    Không có chức năng gửi lệnh thật. DNSE là nguồn chính; phạm vi đơn vị và độ phủ dữ liệu phải được kiểm tra riêng.""")
+    Không có chức năng gửi lệnh thật. Kho lịch sử giữ nguồn gốc của từng bản ghi. Kiểm tra đơn vị và độ phủ trước khi sử dụng kết quả.""")
 theme.footer()

@@ -1,5 +1,6 @@
 param([switch]$VerifyOnly)
 $ErrorActionPreference = 'Stop'
+if (-not $VerifyOnly) { throw 'Historical collector retired. Use scripts.install_ssi_local_task.' }
 $taskName = 'LiquidityLab - DNSE Daily Fallback'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $pythonWindowlessPath = Join-Path $projectRoot '.venv\Scripts\pythonw.exe'

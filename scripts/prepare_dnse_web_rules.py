@@ -2,12 +2,11 @@
 import argparse
 from contextlib import closing
 import json
-import os
 from pathlib import Path
 import sqlite3
 import tempfile
 
-from config.settings import ROOT
+from config.settings import ROOT, publication_secret_values
 from scripts.github_checkpoint import ReleaseStore
 from scripts.normalize_dnse_history import prepare_rules
 from scripts.prepare_dnse_realtime import seed_key
@@ -31,8 +30,7 @@ def prepare(root=ROOT, *, store=None):
     rules=load_rules(prepare_rules(root))
     evidence=(root/EVIDENCE).read_bytes()
     raw=raw_path(root,json.loads(evidence)).read_bytes()
-    secrets=[os.getenv(k).encode() for k in ('DNSE_API_KEY','DNSE_API_SECRET','NEO_USERNAME','NEO_PASSWORD',
-        'GH_TOKEN','GITHUB_TOKEN','PENPOT_MCP_URL','LIQUIDITYLAB_STATE_KEY') if os.getenv(k)]
+    secrets=[value.encode() for value in publication_secret_values()]
     if any(value in content for content in (evidence,raw) for value in secrets):
         raise ValueError('WEB_RULES_CONTAIN_SECRET')
     store=store or ReleaseStore(REPOSITORY,seed_key(),namespace=NAMESPACE)

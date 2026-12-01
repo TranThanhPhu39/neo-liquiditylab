@@ -110,10 +110,6 @@ def run(database,*,symbols=None,root=ROOT,client=None):
     return report
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--database',required=True,type=Path)
-    parser.add_argument('--symbols',nargs='+')
-    args=parser.parse_args()
-    report=run(args.database,symbols=args.symbols)
-    print(json.dumps({'state':report['state'],'symbols':len(report['symbols']),'private_evidence_folder':report['private_evidence_folder']}))
+if __name__ == '__main__':
+    from scripts.retired_history_entry import main as retired_main
+    raise SystemExit(retired_main())

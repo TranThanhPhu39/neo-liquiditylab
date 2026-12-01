@@ -57,7 +57,7 @@ def run_local(args):
                 await asyncio.sleep(min(1, max(0, (plan['start']-datetime.now(LOCAL_TZ)).total_seconds())))
         seconds = args.seconds if args.mode == 'smoke' else max(1, int((plan['end']-datetime.now(LOCAL_TZ)).total_seconds()))
         return await collect(folder/'quotes.db', catalog, now.date().isoformat(), partition,
-                             os.getenv('DNSE_API_KEY'), os.getenv('DNSE_API_SECRET'), seconds,
+                             None, None, seconds,
                              mode=args.mode, status_hook=status, stop_file=ROOT/'data/control/STOP_DNSE_REALTIME')
     with exclusive_job(ROOT/'data/control/dnse_realtime.lock'), keep_awake():
         result=asyncio.run(execute())
@@ -94,4 +94,5 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    from scripts.retired_history_entry import main as retired_main
+    raise SystemExit(retired_main())

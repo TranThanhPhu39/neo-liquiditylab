@@ -76,7 +76,7 @@ function render(r){
   $('empty').hidden=true;$('workspace').hidden=false;$('export').disabled=!r.record;
   const b=r.record;
   const wsBook=b?.capture_method==='websocket_realtime';
-  $('dataTag').textContent=state.demo?'DỮ LIỆU MẪU':wsBook?'DNSE · WS ĐÃ LƯU':cloud.enabled?'DNSE · LỊCH SỬ LẤY MẪU':'DNSE · LỊCH SỬ';
+  $('dataTag').textContent=state.demo?'DỮ LIỆU MẪU':wsBook?'WS ĐÃ LƯU':cloud.enabled?'LỊCH SỬ LẤY MẪU':'LỊCH SỬ';
   $('provenance').textContent=(state.demo?'DỮ LIỆU GIẢ LẬP · ':wsBook?'QUAN SÁT WS ĐÃ LƯU · ':'TÁI DỰNG LỊCH SỬ · ')+(b?`Nguồn: ${localTime(b.source_timestamp)} · ${wsBook?'Nhận WS':'Nhận khi tải'}: ${localTime(b.collected_at_utc)}`:'Chưa có snapshot của mã trước mốc chọn; không dùng dữ liệu tương lai.')+(cloud.enabled?' · Mẫu lịch sử, không phải dữ liệu realtime.':'');
   if(!b){$('liquidityMetrics').replaceChildren();clearCharts(['book','depthChart','quality','historyChart'],'NO DATA · Không có snapshot trước thời điểm đã chọn.');$('raw').textContent='Không có snapshot.';clearFinancial();alertIn('executionMessage','NO DATA · Chưa thể mô phỏng mã này.');}
   else {
@@ -144,15 +144,15 @@ async function ingest(text,name,demo=false){
   try{const parsed=JSON.parse(text);const info=MarketView.read(parsed).info;state.payload=parsed;state.sourceKey='private-'+cloudEpoch;state.loaded=true;state.demo=demo;state.days=info.days;
     optionList('day',info.days,info.days.at(-1));state.symbols=info.symbols[$('day').value];
     state.daySymbols=info.symbols;optionList('symbol',state.symbols,state.symbols.includes('ACB')?'ACB':state.symbols[0]);
-    const cutoff=parsed.cutoff?.match(/T(\d\d:\d\d)/)?.[1];$('clock').value=cutoff||'14:20';$('sourceName').textContent=demo?'Mẫu giả lập · 2 mã':'DNSE · Lịch sử chuẩn hóa';$('sourceDetail').textContent=`${name} · ${format(info.count)} snapshot · Xử lý trong tab này`;$('consentA1').checked=false;$('consentB5').checked=false;$('reverseResult').textContent='Tìm mức giảm độ sâu nhỏ nhất trên lưới 0,01%, trong khoảng 0–90%.';await update();
-    if(parsed.records?.some(r=>r.capture_method==='websocket_realtime'))$('sourceName').textContent='DNSE · WS đã lưu';
+    const cutoff=parsed.cutoff?.match(/T(\d\d:\d\d)/)?.[1];$('clock').value=cutoff||'14:20';$('sourceName').textContent=demo?'Mẫu giả lập · 2 mã':'Lịch sử chuẩn hóa';$('sourceDetail').textContent=`${name} · ${format(info.count)} snapshot · Xử lý trong tab này`;$('consentA1').checked=false;$('consentB5').checked=false;$('reverseResult').textContent='Tìm mức giảm độ sâu nhỏ nhất trên lưới 0,01%, trong khoảng 0–90%.';await update();
+    if(parsed.records?.some(r=>r.capture_method==='websocket_realtime'))$('sourceName').textContent='Bản ghi WebSocket đã lưu';
   }catch(error){cloud.enabled=previousCloud;notice('Không mở được tệp: '+error.message);if(previousCloud&&!state.loaded)startCloud();}
 }
 async function loadCloudDay(day,preferredSymbol='ACB'){
   const epoch=++cloudEpoch;
   cloud.enabled=true;cloud.hydrated=null;state.loaded=false;state.version++;
   $('workspace').hidden=true;$('empty').hidden=false;$('emptyTitle').textContent='Đang tải dữ liệu '+day+'…';
-  notice('Đang tải dữ liệu DNSE đã chuẩn hóa…');
+  notice('Đang tải dữ liệu lịch sử đã chuẩn hóa…');
   try{
     const payload=await cloud.market(day);
     if(epoch!==cloudEpoch||!cloud.enabled)return;
@@ -161,7 +161,7 @@ async function loadCloudDay(day,preferredSymbol='ACB'){
     optionList('day',state.days,day);optionList('symbol',symbols,preferredSymbol);
     $('clock').value=cloud.day(day).preferred_time;
     $('consentA1').checked=false;$('consentB5').checked=false;
-    $('sourceName').textContent='DNSE · Dữ liệu web';
+    $('sourceName').textContent='Dữ liệu lịch sử đã công bố';
     $('sourceDetail').textContent=`${day} · ${format(symbols.length)} mã · Lịch sử lấy mẫu · Cập nhật công bố: ${localTime(cloud.index.generated_at)}`;
     state.loaded=true;$('workspace').hidden=false;$('empty').hidden=true;clearFinancial();$('liquidityMetrics').replaceChildren();await update();
   }catch(error){if(epoch===cloudEpoch){$('emptyTitle').textContent='Chưa tải được dữ liệu web';notice(error.message);}}
@@ -180,7 +180,7 @@ for(const id of ['symbol','clock','side','quantity','benchmark','fee','tax','con
 let debounce;$('shock').addEventListener('input',()=>{$('shockValue').value=$('shock').value;$('reverseResult').textContent='Tìm lại ngưỡng sau khi thay đổi thông số.';clearTimeout(debounce);debounce=setTimeout(update,100);});
 $('search').addEventListener('input',renderWatchlist);$('watchlist').addEventListener('click',e=>{const b=e.target.closest('[data-symbol]');if(b){$('symbol').value=b.dataset.symbol;update();}});
 $('reverse').addEventListener('click',()=>{if(!$('consentB5').checked){alertIn('stressMessage','Cho phép phân tích lịch sử trước khi tìm reverse stress.');return;}update(true);});
-$('export').addEventListener('click',()=>{if(!state.data?.record)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state.data.record,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${state.demo?'DEMO_':''}dnse_${state.data.record.symbol}_${$('day').value}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('export').addEventListener('click',()=>{if(!state.data?.record)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state.data.record,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${state.demo?'DEMO_':''}history_${state.data.record.symbol}_${$('day').value}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('help').addEventListener('click',()=>$('helpDialog').showModal());$('closeHelp').addEventListener('click',()=>$('helpDialog').close());
 $('footerHelp').addEventListener('click',()=>$('helpDialog').showModal());
 $('cloudReload').addEventListener('click',startCloud);

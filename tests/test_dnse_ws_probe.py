@@ -45,7 +45,7 @@ def quote(symbol='ACB', **changes):
 def run(frames, symbols=('ACB',), **kwargs):
     socket = Socket(frames)
     def connector(url, **options):
-        assert url == 'wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json'
+        assert url == 'wss://archive-fixture.invalid/stream'
         assert options['proxy'] is None and options['ssl'].check_hostname
         assert options['ssl'].verify_mode == ssl.CERT_REQUIRED
         return socket

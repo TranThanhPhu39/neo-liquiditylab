@@ -225,8 +225,7 @@ def test_worker_requires_explicit_storage_approval(monkeypatch):
     from scripts.github_dnse_realtime import require_environment
     monkeypatch.setenv('GITHUB_REPOSITORY','TranThanhPhu39/neo-liquiditylab')
     monkeypatch.setenv('GITHUB_REF','refs/heads/main')
-    for name in ('DNSE_API_KEY','DNSE_API_SECRET','LIQUIDITYLAB_STATE_KEY'):
-        monkeypatch.setenv(name,'fixture')
+    monkeypatch.setenv('LIQUIDITYLAB_STATE_KEY','fixture')
     monkeypatch.delenv('DNSE_REALTIME_STORAGE_APPROVED',raising=False)
     with pytest.raises(ValueError,match='STORAGE_NOT_APPROVED'): require_environment()
     monkeypatch.setenv('DNSE_REALTIME_STORAGE_APPROVED','true')

@@ -223,7 +223,7 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
     get('symbolSelect').value='FPT';await get('applySymbol').emit('click');
     get('dataMode').value='history';await get('dataMode').emit('change');
     assert.equal(get('dataMode').value,'history');assert.equal(get('symbolSelect').value,'FPT');
-    assert.match(get('watchQuality').textContent,/DNSE/);assert.equal(get('captureActions').hidden,true);
+    assert.match(get('watchQuality').textContent,/Lịch sử sổ lệnh đã lưu/);assert.equal(get('captureActions').hidden,true);
     const vnm=structuredClone(fpt);vnm.symbol='VNM';vnm.dataset_id='7'.repeat(64);packs.set(vnm.dataset_id,vnm);catalog.push(entry(vnm));
     get('dataMode').value='history';await get('dataMode').emit('change');get('symbolSelect').value='VNM';await get('applySymbol').emit('click');
     const count=requests.filter(r=>r.url.startsWith('/api/live/view?')).length;
@@ -234,7 +234,7 @@ for(const publicRead of [false,true])test('app loads history and evidence in '+(
     holdCapture=true;get('dataMode').value='capture';const opening=get('dataMode').emit('change');
     for(let i=0;i<4;i++)await new Promise(r=>setImmediate(r));assert.equal(typeof heldCapture,'function');
     get('dataMode').value='history';await get('dataMode').emit('change');heldCapture();await opening;
-    assert.equal(get('dataMode').value,'history');assert.match(get('watchQuality').textContent,/DNSE/);
+    assert.equal(get('dataMode').value,'history');assert.match(get('watchQuality').textContent,/Lịch sử sổ lệnh đã lưu/);
     assert.equal(get('captureActions').hidden,true,'late capture responses cannot overwrite a history view');
     assert.equal(requests.some(r=>r.method==='POST'),false);
     return;

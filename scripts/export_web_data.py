@@ -145,7 +145,7 @@ def main():
     if source['state']!='NORMALIZED_AND_AUDITED' or source['quarantined'] or source['finance_checks']['state']!='PASSED':
         raise ValueError('AUDITED_NORMALIZED_ARCHIVE_REQUIRED')
     with exclusive_job(ROOT/'data/control/dnse_update.lock'):
-        result = export_data(DNSEHistory(Settings().dnse_database_path), ROOT/'web/data', source['rule_hash'])
+        result = export_data(DNSEHistory(Settings().history_catalog_path), ROOT/'web/data', source['rule_hash'])
     if args.publish:
         from scripts.publish_dnse_web import publish_samples
         with exclusive_job(ROOT/'data/control/dnse_update.lock'):

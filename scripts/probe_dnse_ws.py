@@ -20,7 +20,7 @@ def main():
     parser.add_argument('--discard-raw', action='store_true', help='Print/store summary only; no market payload artifact')
     args = parser.parse_args()
     try:
-        report, observations = asyncio.run(run_probe(os.getenv('DNSE_API_KEY'), os.getenv('DNSE_API_SECRET'), args.symbols, args.seconds))
+        report, observations = asyncio.run(run_probe(None, None, args.symbols, args.seconds))
     except ProbeError as error:
         report, observations = {'provider': 'dnse', 'purpose': 'READ_ONLY_WEBSOCKET_DIAGNOSTIC',
                                 'status': 'FAILED', 'error_code': str(error)}, []
@@ -41,4 +41,5 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    from scripts.retired_history_entry import main as retired_main
+    raise SystemExit(retired_main())

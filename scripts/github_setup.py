@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from config.settings import ROOT,get_vnstock_api_key
+from config.settings import ROOT,get_vnstock_api_key,publication_secret_values
 from scripts.github_api import GitHubAPI,GitHubError,repository_path
 
 REPOSITORY="TranThanhPhu39/neo-liquiditylab"
@@ -33,8 +33,7 @@ def public_source():
     paths.extend(p for p in (ROOT/"data/sample").glob("*") if p.is_file() and p.suffix in (".json",".csv"))
     paths.extend(ROOT/"report"/name for name in ("github_unit_evidence_2026-10-28.json","kbs_unit_review_2026-10-28.md"))
     result={}
-    secrets=[value for value in (get_vnstock_api_key(),os.getenv("GH_TOKEN"),os.getenv("GITHUB_TOKEN"),
-                                os.getenv("DNSE_API_KEY"),os.getenv("DNSE_API_SECRET"),os.getenv("PENPOT_MCP_URL")) if value]
+    secrets=publication_secret_values()
     for path in sorted(set(paths)):
         relative=path.relative_to(ROOT).as_posix()
         if "__pycache__" in path.parts or path.is_symlink():

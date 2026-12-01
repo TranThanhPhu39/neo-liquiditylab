@@ -182,14 +182,14 @@ def liquidity_page(store, day, at, record, book):
 
 
 def render(settings, mode, page):
-    st.sidebar.caption('DNSE · Kho lịch sử chuẩn hóa · OFFLINE')
+    st.sidebar.caption('Kho lịch sử chuẩn hóa · OFFLINE')
     theme.header(page)
     theme.note('TÁI DỰNG LỊCH SỬ · Dữ liệu tải sau phiên; không chứng minh đã nhận tại thời điểm thị trường đó. Không gọi API khi xem Dashboard.')
-    store = DNSEHistory(settings.dnse_database_path)
+    store = DNSEHistory(settings.history_catalog_path)
     try:
         dates = store.dates()
         if not dates:
-            st.info('NO DATA · Kho DNSE chưa có snapshot chuẩn hóa.')
+            st.info('NO DATA · Kho lịch sử chưa có snapshot chuẩn hóa.')
             return
         filters = st.columns([1, 1, 1])
         day = filters[0].selectbox('Ngày dữ liệu nguồn (Việt Nam)', dates, index=len(dates)-1, key='dnse_day')

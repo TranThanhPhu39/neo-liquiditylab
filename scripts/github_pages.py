@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from config.settings import ROOT, get_vnstock_api_key
+from config.settings import ROOT, publication_secret_values
 from scripts.github_api import GitHubAPI, GitHubError, repository_path
 from scripts.github_setup import public_source, REPOSITORY
 
@@ -49,10 +49,7 @@ def public_data_files(root):
 
 def reviewed_files():
     files = {name: content.encode('utf-8') for name, content in public_source().items()}
-    values = [get_vnstock_api_key(), *(os.getenv(name) for name in (
-        'DNSE_API_KEY', 'DNSE_API_SECRET', 'GH_TOKEN', 'GITHUB_TOKEN',
-        'PENPOT_MCP_URL', 'LIQUIDITYLAB_STATE_KEY'))]
-    secrets = [v.encode() for v in values if v]
+    secrets = [v.encode() for v in publication_secret_values()]
     for name in sorted(WEB_FILES):
         path = ROOT/'web'/name
         if not path.is_file() or path.is_symlink():

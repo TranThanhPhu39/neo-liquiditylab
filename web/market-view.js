@@ -23,9 +23,9 @@ const MarketView=(()=>{
   }
   function read(payload){
     const rows=Array.isArray(payload)?payload:payload?.records||[payload];
-    if(!Array.isArray(rows)||!rows.length||rows.length>30000)throw new Error('Cần từ 1 đến 30.000 snapshot DNSE chuẩn hóa.');
+    if(!Array.isArray(rows)||!rows.length||rows.length>30000)throw new Error('Cần từ 1 đến 30.000 snapshot lịch sử đã chuẩn hóa.');
     const records=rows.map(r=>{
-      if(!r||r.provider!=='dnse'||r.price_unit!=='VND'||r.volume_unit!=='shares')throw new Error('Chỉ nhận schema DNSE chuẩn hóa VND / shares.');
+      if(!r||r.provider!=='dnse'||r.price_unit!=='VND'||r.volume_unit!=='shares')throw new Error('Chỉ nhận dữ liệu lịch sử đã chuẩn hóa VND / shares.');
       if(!/^[A-Z0-9_]{1,12}$/.test(r.symbol))throw new Error('Mã chứng khoán không hợp lệ.');
       const t=micros(r.source_timestamp),day=local(t).slice(0,10);
       if(r.local_date&&r.local_date!==day)throw new Error('Ngày dữ liệu không khớp thời gian nguồn.');

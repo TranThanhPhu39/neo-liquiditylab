@@ -1,4 +1,4 @@
-"""Reconcile DNSE and SSI delivery for one Vietnam trading date."""
+"""Reconcile SSI delivery and optionally audit a stored historical day."""
 import argparse
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
@@ -333,8 +333,9 @@ def audit(day, *, root=ROOT, api=None, request=None, restore=None, wait_seconds=
         for session in ('morning','afternoon'):
             sessions[session] = stage(lambda: ssi_session(day,session,api,restore,web_runs,request,schedule,attempts))
             sessions[session]['local_task'] = stage(lambda:local_ssi_status(day,session,root))
-        result = dict(date=day, checked_at_utc=datetime.now(timezone.utc).isoformat(), hosting=hosting,
-                      dnse=stage(lambda: dnse(day,root,api,request)), ssi=sessions)
+        result = dict(date=day, checked_at_utc=datetime.now(timezone.utc).isoformat(), hosting=hosting, ssi=sessions)
+        if (root/'report'/f'dnse_history_audit_{day}.json').is_file():
+            result['historical_replay'] = stage(lambda: dnse(day,root,api,request))
         write_json(root/'report/automation/daily-delivery'/f'{day}.json',result)
     return result
 
@@ -348,17 +349,12 @@ def main():
     now = datetime.now(LOCAL)
     selected = now.date()
     if args.scheduled:
-        from scripts.scheduled_dnse_day import policy as dnse_policy
-        config = dnse_policy(ROOT)
-        if not config['enabled']:
-            return
-        if now.time() < time(15,15):
+        config = policy(ROOT)
+        if now.time() < time.fromisoformat(config['sessions']['afternoon']['close']):
             selected -= timedelta(days=1)
         excluded = set(config.get('excluded_dates',[]))
         while selected.weekday()>=5 or selected.isoformat() in excluded:
             selected -= timedelta(days=1)
-        if selected.isoformat() < config['start_date']:
-            return
     day = args.date or selected.isoformat()
     try:
         result = audit(day)

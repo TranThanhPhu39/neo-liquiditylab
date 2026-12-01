@@ -127,5 +127,6 @@ def main():
     return code
 
 
-if __name__=="__main__":
-    raise SystemExit(main())
+if __name__ == '__main__':
+    from scripts.retired_history_entry import main as retired_main
+    raise SystemExit(retired_main())

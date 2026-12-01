@@ -49,7 +49,7 @@
           <div class="preview-foot"><span><i class="legend-key"></i>Lượng chờ mua</span><span><i class="legend-key ask"></i>Lượng chờ bán</span><span><i class="legend-key trade"></i>Giao dịch khớp</span></div>
         </div>
       </section>
-      <div class="scope" aria-label="Phạm vi sản phẩm"><div><strong>HOSE · HNX · UPCOM</strong><small>Lịch sử sổ lệnh theo danh mục DNSE</small></div><div><strong>Giá × Thời gian × Khối lượng</strong><small>Đặt sổ lệnh trong diễn biến của phiên</small></div><div><strong>Quan sát → Replay → Rà soát</strong><small>Mỗi nhận định đi cùng bằng chứng</small></div></div>
+      <div class="scope" aria-label="Phạm vi sản phẩm"><div><strong>HOSE · HNX · UPCOM</strong><small>Lịch sử sổ lệnh và bản thu SSI</small></div><div><strong>Giá × Thời gian × Khối lượng</strong><small>Đặt sổ lệnh trong diễn biến của phiên</small></div><div><strong>Quan sát → Replay → Rà soát</strong><small>Mỗi nhận định đi cùng bằng chứng</small></div></div>
       <section id="tinh-nang" aria-labelledby="features-title">
         <div class="section-title"><h2 id="features-title">Ba cách đọc diễn biến</h2></div>
         <div class="features">
@@ -67,7 +67,7 @@
         <div>
           <details open><summary>Trang giới thiệu và dashboard khác nhau thế nào?</summary><p>Trang giới thiệu trình bày mục đích dự án. Dashboard cho phép xem dữ liệu, heatmap và replay mà không cần đăng nhập. Ghi chú riêng và quyền chỉnh sửa dành cho chủ dự án.</p></details>
           <details><summary>Web có dữ liệu realtime chưa?</summary><p>Đã triển khai bộ thu SSI trên GitHub và kết nối chuyển dữ liệu sang web theo batch. Vận hành live trọn phiên còn cần nghiệm thu; ngoài cửa sổ thu hoặc khi mất kết nối, giao diện phải hiển thị dữ liệu cũ và khoảng ngắt.</p></details>
-          <details><summary>Đây có phải toàn bộ sổ lệnh của sở giao dịch?</summary><p>Bản MVP đọc các mức giá thực nhận. Dữ liệu lịch sử DNSE có ba mức mỗi phía; mẫu SSI hiện quan sát được ba mức hợp lệ và các ô đệm. Phần ngoài phạm vi đó là chưa biết, không phải khối lượng bằng 0.</p></details>
+          <details><summary>Đây có phải toàn bộ sổ lệnh của sở giao dịch?</summary><p>Bản MVP đọc các mức giá thực nhận. Kho lịch sử có ba mức mỗi phía. Bản thu SSI hiển thị các mức thực sự nhận được. Phần ngoài phạm vi đó là chưa biết, không phải khối lượng bằng 0.</p></details>
           <details><summary>Sự kiện có phải tín hiệu mua bán hoặc bằng chứng thao túng?</summary><p>Sự kiện là điểm bắt đầu cho việc kiểm tra theo quy tắc thử nghiệm. Detector chỉ mở khi đủ điều kiện về phiên, đơn vị và chất lượng; kết quả không tự xác định người đặt lệnh, hành vi thao túng hay lợi nhuận tương lai.</p></details>
         </div>
       </section>

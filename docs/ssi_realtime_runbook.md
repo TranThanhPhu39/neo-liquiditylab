@@ -51,9 +51,6 @@ Nguồn: [SSI DATA quote/trade/market/indexsummary](https://developers.ssi.com.v
 # Thu ngắn, chỉ market DATA, không giao dịch
 .\.venv\Scripts\python.exe -m scripts.collect_ssi_live --seconds 60 --symbols ACB FPT HPG
 
-# Đối chiếu ACB với nguồn độc lập; không tự sửa hợp đồng
-.\.venv\Scripts\python.exe -m scripts.compare_ssi_units
-
 .\.venv\Scripts\python.exe -m pytest -q tests/test_ssi_live.py
 node --test tests/js/ssi-live.test.cjs tests/js/ssi-live-ui.test.cjs
 ```
