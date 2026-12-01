@@ -8,6 +8,9 @@ import xml.etree.ElementTree as ET
 from scripts.github_api import GitHubAPI, repository_path
 
 
+SSI_TRADE_RELEASE_TITLE = 'Encrypted SSI matched trades '
+
+
 class PublicReleases(GitHubAPI):
     def __init__(self, repository):
         super().__init__(token='')
@@ -29,14 +32,16 @@ class PublicReleases(GitHubAPI):
         return self.day_tags(day, 'ssi-market-', pages=6 if all_segments else 1)
 
     def trade_history_tags(self, day):
-        return self.day_tags(day, 'monitor-web-seed-ssi-trades-')
+        return self.day_tags(day, 'monitor-web-seed-ssi-trades-', search_prefix=SSI_TRADE_RELEASE_TITLE)
 
-    def day_tags(self, day, prefix, *, pages=1):
+    def day_tags(self, day, prefix, *, pages=1, search_prefix=None):
         if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
             raise ValueError('PUBLIC_RELEASE_DAY_INVALID')
         # The global Atom feed holds only the newest releases of all kinds.
         query = prefix + day
-        url = self.public + '/releases?q=' + quote(query, safe='') + '&expanded=true'
+        # GitHub's release search matches the title and may omit partial tags.
+        search = search_prefix + day if search_prefix is not None else query
+        url = self.public + '/releases?q=' + quote(search, safe='') + '&expanded=true'
         anchor = re.escape(('/' + self.repository + '/releases/tag/').encode())
         pattern = rb'href="' + anchor + rb'(' + re.escape(query.encode()) + rb'-[a-z0-9-]{10,130})"'
         tags = set()

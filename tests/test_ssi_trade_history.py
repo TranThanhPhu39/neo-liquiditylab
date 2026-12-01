@@ -1,10 +1,25 @@
 import json
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from src.data_pipeline.ssi_trade_history import SSITradeHistory, build_day
+from src.monitoring.public_releases import PublicReleases
+
+
+def test_public_trade_discovery_searches_release_title_and_filters_exact_tags(monkeypatch):
+    releases=PublicReleases('owner/repo')
+    tag='monitor-web-seed-ssi-trades-2026-11-30-0004-f768e01d81a1'
+
+    def download(url,limit):
+        assert parse_qs(urlsplit(url).query)['q']==['Encrypted SSI matched trades 2026-11-30']
+        return (f'<a href="/owner/repo/releases/tag/{tag}"></a>'
+                '<a href="/owner/repo/releases/tag/ssi-market-2026-11-30-other-release"></a>').encode()
+
+    monkeypatch.setattr(releases,'download',download)
+    assert releases.trade_history_tags('2026-11-30')==[tag]
 
 
 def test_daily_ssi_archive_includes_all_boards_and_reads_one_symbol(tmp_path):

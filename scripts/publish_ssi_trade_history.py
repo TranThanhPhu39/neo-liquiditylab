@@ -12,7 +12,7 @@ from scripts.restore_ssi_checkpoint import recovery_key
 from scripts.ssi_checkpoint import SSICheckpoints
 from src.data_pipeline.ssi_live_store import atomic
 from src.data_pipeline.ssi_trade_history import BASE, RELEASE_PREFIX, build_day, read_manifest, sha_file
-from src.monitoring.public_releases import PublicReleases
+from src.monitoring.public_releases import PublicReleases, SSI_TRADE_RELEASE_TITLE
 from src.monitoring.web_archive import REPOSITORY, encrypt_seed, restore_seed
 
 
@@ -42,7 +42,7 @@ def publish(folder,metadata,key,api):
             names=encrypt_seed(stage,key,tag,sealed)
             if not release:
                 release=api.request('POST',base+'/releases',dict(tag_name=tag,target_commitish='main',
-                    name='Encrypted SSI matched trades '+day,draft=True,prerelease=True,
+                    name=SSI_TRADE_RELEASE_TITLE+day,draft=True,prerelease=True,
                     body='AES-GCM encrypted Parquet derived from stored stock-market checkpoints. No plaintext payload or credentials.'))
             elif release.get('assets'):
                 # Existing matching ciphertext is verified remotely before making
