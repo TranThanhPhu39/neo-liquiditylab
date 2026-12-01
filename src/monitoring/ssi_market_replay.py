@@ -26,8 +26,7 @@ class SSIMarketReplay:
         self.root = Path(root).resolve()
         self.checkpoints = checkpoints
         self.cache = OrderedDict()
-        self.tags = []
-        self.refresh_after = 0
+        self.tags_by_day = OrderedDict()
 
     def close(self):
         while self.cache:
@@ -36,15 +35,24 @@ class SSIMarketReplay:
 
     def recent(self, day):
         now = time.monotonic()
-        if now >= self.refresh_after:
-            route = repository_path(self.checkpoints.repository) + '/releases?per_page=100'
-            release_tags = (r['tag_name'] for r in self.checkpoints.api.request('GET', route))
-            self.tags = sorted({tag for tag in release_tags if TAG.fullmatch(tag)}, reverse=True)
-            self.refresh_after = now + 45
-        prefix = 'ssi-market-' + day + '-'
-        # Session names do not sort by clock; the timestamp does.
-        return sorted((tag for tag in self.tags if tag.startswith(prefix)),
-                      key=lambda tag: TAG.fullmatch(tag)[2], reverse=True)[:RECENT_SEGMENTS]
+        tags, refresh_after = self.tags_by_day.get(day, ([], 0))
+        if now >= refresh_after:
+            api = self.checkpoints.api
+            try:
+                found = api.market_tags(day)
+            except (OSError, RuntimeError, ValueError):
+                route = repository_path(self.checkpoints.repository) + '/releases?per_page=100'
+                found = [r['tag_name'] for r in api.request('GET', route)]
+            tags = set(tags).union(found)
+            prefix = 'ssi-market-' + day + '-'
+            # Session names do not sort by clock; the timestamp does.
+            tags = sorted((tag for tag in tags if tag.startswith(prefix) and TAG.fullmatch(tag)),
+                          key=lambda tag: TAG.fullmatch(tag)[2], reverse=True)[:RECENT_SEGMENTS]
+            self.tags_by_day[day] = (tags, now + 45)
+            self.tags_by_day.move_to_end(day)
+            if len(self.tags_by_day) > 6:
+                self.tags_by_day.popitem(last=False)
+        return tags
 
     def open(self, tag):
         if tag in self.cache:

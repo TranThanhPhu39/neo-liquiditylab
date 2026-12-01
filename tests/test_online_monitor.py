@@ -314,3 +314,18 @@ def test_public_release_feed_limits_scope_and_xml_entities(monkeypatch):
     api._opener=Opener()
     with pytest.raises(ValueError,match='RESPONSE_LIMIT'):api.download(api.public+'/releases.atom',4)
     with pytest.raises(ValueError,match='UNAPPROVED'):api.download('https://evil.example/releases.atom',4)
+def test_public_market_release_search_keeps_earlier_segments_when_feed_rolls(monkeypatch):
+    api = PublicReleases(REPOSITORY)
+    day = '2026-12-01'
+    previous = 'ssi-market-2026-12-01-morning-20261201020001140230-1-1'
+    latest = 'ssi-market-2026-12-01-morning-20261201021503647339-1-1'
+    href = '/' + REPOSITORY + '/releases/tag/'
+    def download(url, limit):
+        assert url == api.public + '/releases?q=ssi-market-2026-12-01&expanded=true'
+        assert limit == 2_000_000
+        return (f'<a href="{href}{latest}"></a><a href="{href}{previous}"></a>'
+                f'<a href="/unrelated/repo/releases/tag/{latest}-fake"></a>').encode()
+    monkeypatch.setattr(api, 'download', download)
+    assert api.market_tags(day) == [previous, latest]
+    with pytest.raises(ValueError, match='PUBLIC_RELEASE_DAY_INVALID'):
+        api.market_tags('../releases')

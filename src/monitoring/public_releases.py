@@ -25,6 +25,17 @@ class PublicReleases(GitHubAPI):
             raise ValueError('PUBLIC_RELEASE_RESPONSE_LIMIT')
         return data
 
+    def market_tags(self, day):
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
+            raise ValueError('PUBLIC_RELEASE_DAY_INVALID')
+        # The global Atom feed holds only the newest releases of all kinds.
+        # Search by the SSI day so that older segments remain discoverable.
+        query = quote('ssi-market-' + day, safe='')
+        document = self.download(self.public + '/releases?q=' + query + '&expanded=true', 2_000_000)
+        prefix = re.escape(('/' + self.repository + '/releases/tag/').encode())
+        pattern = rb'href="' + prefix + rb'(ssi-market-' + day.encode() + rb'-[a-z0-9-]{10,130})"'
+        return sorted({tag.decode('ascii') for tag in re.findall(pattern, document)})
+
     def request(self, method, path, payload=None, **kwargs):
         if method != 'GET' or payload is not None or kwargs:
             raise ValueError('PUBLIC_RELEASE_READ_ONLY')
