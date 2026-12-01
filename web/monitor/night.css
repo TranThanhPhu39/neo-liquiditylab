@@ -202,7 +202,11 @@ body { color: var(--ink); }
 
 @media (max-width: 420px) {
   .monitor-ui .dataset-controls:not(:has(#captureRunLabel:not([hidden]))) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, .75fr);
+  }
+  .monitor-ui .day-fields #dayInput {
+    padding-inline: 4px;
+    font-size: 11px;
   }
   .monitor-ui .dataset-controls:not(:has(#captureRunLabel:not([hidden]))) .open-symbol {
     grid-column: 1 / 3;
