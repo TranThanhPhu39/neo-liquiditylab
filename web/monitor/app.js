@@ -15,7 +15,7 @@
   const observationOnly=()=>data?.detector_scope==='OBSERVATION_ONLY_NO_NEW_UNIT_VERIFICATION';
   let data=null,index=0,selected=null,side='both',page='analysis',csrf='',catalog=[],notes=[],library=[],generation=0,watchGeneration=0;
   let playing=false,origin=0,wall=0,lastPaint=0,allEvents=[],marketPage=0,watchPoint=null,watchTimeEdited=false;
-  let tradePack=null,tradeError='',chartLayout=null,hosted=false,readOnly=false;
+  let tradePack=null,tradeError='',tradeLoading=false,chartLayout=null,hosted=false,readOnly=false;
   let mode='history',capture=new MonitorCapture.Replay(),captureStatus={},captureRuns=[],following=false,captureEpoch=0,captureEvents=0,appliedCaptureEvents=0,captureEventCutoff=null,captureTimer=null,eventTimer=null;
   let captureSymbol='ACB',marketPacket=null,captureInventory=null,marketCheckedAt=0,inventoryCheckedAt=0;
   const isCapture=()=>mode==='capture';
@@ -283,12 +283,12 @@
     marketPage=0;
     await load(entry.dataset_id,{targetTime:data?.day===day?watchPoint:null});
   }
-  async function load(id,options={}){const token=++generation;stop();data=null;breakoutUI?.sync();tradePack=null;tradeError='';chartLayout=null;selected=options.eventId||null;$('error').hidden=true;$('play').disabled=true;$('cursor').disabled=true;$('reviewForm').hidden=true;$('connection').textContent='Đang đọc dữ liệu…';$('bubbleStatus').textContent='Đang đọc dữ liệu khớp…';
+  async function load(id,options={}){const token=++generation;stop();data=null;breakoutUI?.sync();tradePack=null;tradeError='';tradeLoading=true;chartLayout=null;selected=options.eventId||null;$('error').hidden=true;$('play').disabled=true;$('cursor').disabled=true;$('reviewForm').hidden=true;$('connection').textContent='Đang đọc dữ liệu…';$('bubbleStatus').textContent='Đang đọc dữ liệu khớp…';
     if(isCapture()){mode='history';pollEpoch++;captureEpoch++;captureEvents++;clearTimeout(captureTimer);clearTimeout(eventTimer);modeControls();}
     for(const n of ['spread','bidDepth','askDepth','clock','sourceClock','position'])$(n).textContent='—';$('eventCount').textContent='0';$('events').replaceChildren();$('evidence').replaceChildren();$('book').textContent='Đang tải…';$('heatmap').width=$('heatmap').width;
-    try{const pack=await api('/api/dataset?dataset_id='+encodeURIComponent(id));if(token!==generation)return;const [review,trades]=await Promise.all([api('/api/reviews?dataset_id='+encodeURIComponent(id)),api('/api/trades?dataset_id='+encodeURIComponent(id)).catch(e=>({error:e.message}))]);if(token!==generation)return;
+    try{const pack=await api('/api/dataset?dataset_id='+encodeURIComponent(id));if(token!==generation)return;
+      const review=readOnly?[]:await api('/api/reviews?dataset_id='+encodeURIComponent(id));if(token!==generation)return;
       data=M.validate(pack);notes=review;index=options.targetTime?M.indexAt(data,M.time(options.targetTime)):Math.max(0,Math.min(data.frames.length-1,options.index||0));allEvents=eventsAt(data,data.frames.length-1);eventsAt(data,index);
-      try{if(trades.error)throw Error(trades.error);tradePack=M.validateTrades(trades,data);}catch(e){tradeError=e.message;}
       $('dayInput').value=dayLabel(data.day);$('symbolSelect').value=data.symbol;
       watchPoint=options.targetTime||null;watchTimeEdited=false;
       const entry=catalog.find(e=>e.dataset_id===id);$('openConfig').disabled=readOnly||Boolean(entry?.market_observation);
@@ -299,6 +299,11 @@
       const p=data.analysis_parameters||{spread_multiplier:'1.5',min_increase_bps:'2',depth_drop:'.5',imbalance_threshold:'.8',duration_seconds:3};$('cfgMultiplier').value=p.spread_multiplier;$('cfgIncrease').value=p.min_increase_bps;$('cfgDepth').value=Number(p.depth_drop)*100;$('cfgImbalance').value=Number(p.imbalance_threshold)*100;$('cfgDuration').value=p.duration_seconds;
       $('configDetails').replaceChildren(text('pre',JSON.stringify({version:data.detector_version,hash:data.config_hash,parameters:p,config:data.detector_configs||data.config},null,2)));
       $('connection').textContent=hosted?'Replay · Dữ liệu đã lưu trên web':'Replay · Dữ liệu trên máy';renderSide();renderInventory();setPage(options.page||page);setIndex(index,true);
+      try{
+        const trades=await api('/api/trades?dataset_id='+encodeURIComponent(id));
+        if(token===generation)tradePack=M.validateTrades(trades,data);
+      }catch(error){if(token===generation)tradeError=error.message;}
+      if(token===generation){tradeLoading=false;paint();}
     }catch(error){if(token===generation){showError(error.message);$('connection').textContent='Chưa tải được dữ liệu';}}
   }
   function setIndex(value,keepWatchPoint=false){if(!data)return;if(isCapture()){if(following){following=false;captureEpoch++;}queueCaptureEvents();}if(!keepWatchPoint)watchPoint=null;index=Math.max(0,Math.min(data.frames.length-1,Math.trunc(Number(value))));$('cursor').value=index;render();}
@@ -392,6 +397,7 @@
   }
   function paint(){if(!data)return;if(isCapture())return paintCapture();const g=M.geometry(data,index,Number($('window').value)||900,side),bubbles=$('showBubbles').checked?M.bubblesAt(tradePack,g.start,g.stop,{seconds:Number($('bubbleGroup').value)||1,minQty:Number($('bubbleMin').value)||0}):[];
     const neutral=tradePack?.unit_status!=='EMPIRICALLY_VERIFIED_FOR_ACB_TRADES';chartLayout=MonitorHeatmap.draw($('heatmap'),g,Number($('scale').value)||250000,bubbles,Number($('bubbleScale').value)||10000,neutral);MonitorHeatmap.timeline($('timeline'),data,index,eventsAt(data,index));
+    if(tradeLoading){$('bubbleStatus').textContent='Đang đọc dữ liệu khớp…';$('bubbleFirst').disabled=true;return;}
     const status=$('bubbleStatus');status.textContent=tradeError?'Không tải được bubbles: '+tradeError:!tradePack||tradePack.state==='NOT_COLLECTED'?'Chưa có tập giao dịch đã tải. Không suy ra khối lượng khớp bằng 0.':!$('showBubbles').checked?'Đã ẩn volume bubbles.':`${fmt(bubbles.length)} bubbles · ${fmt(bubbles.reduce((n,b)=>n+b.qty,0))} CP trong cửa sổ sau lọc · chỉ đến con trỏ. `+(bubbles.length?'':'Phát lại hoặc tua đến cuối phiên để xem. ')+(neutral?'Màu xám: đơn vị chưa xác minh đầy đủ; hệ số schema giá ×1.000, lượng ×10. ':'')+(tradePack.quality.volume_reconciliation==='RECONCILED_TO_LAST_REPORTED_CUMULATIVE'?'Đối soát cả bộ: khớp bộ đếm lũy kế.':'Đối soát cả bộ chưa khớp; dữ liệu có thể thiếu hoặc không cộng được.');
     $('bubbleFirst').disabled=!tradePack?.trades.length;
   }
