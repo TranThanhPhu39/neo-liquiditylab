@@ -159,6 +159,7 @@
   }
   async function loadMarketCapture(symbol,epoch,start,{delta,manual}){
     const day=$('daySelect').value,previous=marketPacket;
+    if(!day){if(!data)emptyCapture('Đang chờ danh sách bản thu SSI.');return;}
     if(!delta&&!manual&&start===null){marketPacket=null;capture=new MonitorCapture.Replay();emptyCapture('Đang kiểm tra checkpoint SSI của '+symbol+'…');}
     marketCheckedAt=Date.now();
     const query=new URLSearchParams({day,symbol});
@@ -470,7 +471,7 @@
       const [status,runs]=await Promise.all([api('/api/live/status'),api('/api/live/runs')]);
       if(!isCapture()||modeEpoch!==pollEpoch||requestEpoch!==captureEpoch)return;
       captureStatus=status;captureRuns=runs;
-      const eligible=runs.filter(r=>resume||r.day===day);
+      const eligible=runs.filter(r=>resume||!day||r.day===day);
       const run=(status.active&&eligible.find(r=>r.run_id===status.run_id))||eligible[0];
       if(run)captureOptions(null,run.day,run.run_id);
       if(resume)following=true;
